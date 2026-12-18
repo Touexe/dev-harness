@@ -34,9 +34,23 @@ LOG=$(mktemp /tmp/oc-XXXXXX.log)
 opencode "${ARGS[@]}" "$TASK" > "$LOG" 2>&1
 CODE=$?
 
+# Harness-side formatting and safe lint fixes (costs no model tokens).
+# The tree was clean before the run, so every changed or new file is the agent's.
+FIXLOG=$(mktemp /tmp/oc-fix-XXXXXX.log)
+FIXSTATUS=0
+CHANGED=$(git ls-files -m -o --exclude-standard 2>/dev/null)
+if [ -n "$CHANGED" ] && [ -x "$(dirname "$0")/fix.sh" ]; then
+  # shellcheck disable=SC2086
+  echo "$CHANGED" | xargs -d '\n' "$(dirname "$0")/fix.sh" > "$FIXLOG" 2>&1 || FIXSTATUS=$?
+fi
+
 echo "exit=$CODE agent=$AGENT model=${MODEL:-default} log=$LOG"
-echo "--- git diff --stat ---"
-git diff --stat 2>/dev/null | tail -n 20
+if [ "$FIXSTATUS" -ne 0 ]; then
+  echo "--- lint problems remaining (not auto-fixable) ---"
+  tail -n 25 "$FIXLOG"
+fi
+echo "--- changed files (git status --short) ---"
+git status --short 2>/dev/null | head -n 30
 echo "--- log tail ---"
 tail -n 30 "$LOG"
 exit $CODE

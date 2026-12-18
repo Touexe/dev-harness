@@ -1,0 +1,27 @@
+# Safety net for every tool: Claude, OpenCode, humans.
+# Install: `npx lefthook install` (or `lefthook install`). Adjust commands to your layout.
+
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      glob: "*.{js,jsx,ts,tsx,mjs,cjs,json,jsonc,css}"
+      run: npx --no-install biome check {staged_files}
+    gofmt:
+      glob: "*.go"
+      run: test -z "$(gofmt -l {staged_files})"
+
+# Slower checks live here, not in pre-commit, so dispatch-then-commit stays fast.
+pre-push:
+  commands:
+    go-vet:
+      glob: "*.go"
+      run: go vet ./...
+    go-test:
+      glob: "*.go"
+      run: go test ./...
+    typecheck:
+      glob: "*.{ts,tsx}"
+      run: npx --no-install tsc --noEmit
+    contract:
+      run: scripts/check-contract.sh
