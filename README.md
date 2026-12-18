@@ -14,8 +14,27 @@ Formatting and linting are done by the harness, not by models.
     scripts/check-contract.sh  fails if generated API code is stale vs the OpenAPI spec
     lefthook.yml             pre-commit (biome, gofmt) and pre-push (go vet/test, tsc, contract)
     skills/task-breakdown/   skill: write small, self-contained tasks for cheap models
-    docs/                    paste-ready schema instruction snippets (design, tasks, AGENTS.md skills)
+    bundles/epic-intent-driven.zip  OpenSpec schemas (epic + intent-driven child) with the harness changes applied
+    docs/                    schema snippets (already applied in the bundle; kept for projects with their own schema)
     AGENTS.claude-section.md routing rules to append to your AGENTS.md
+
+## OpenSpec bundle changes
+
+`bundles/epic-intent-driven.zip` is the merged epic + intent-driven schema, patched for this harness:
+
+- `intent-driven` design instruction: read decision skills listed in AGENTS.md, record decisions only,
+  record UI visual direction, define the API contract for frontend/backend changes.
+- `intent-driven` tasks instruction and `templates/tasks.md`: small self-contained tasks with
+  Agent / Spec / Files / Context / Done when / Depends on lines, contract-first ordering,
+  UI review tasks, no design decisions inside tasks.
+- `epic-intent-driven` stories template and instruction: optional **UI impact** field.
+
+Checked with OpenSpec CLI 2.4.1: both schemas pass `openspec schema validate`; a throwaway change shows the
+new instruction text; the nested task lines still parse (3 tasks, 1 complete).
+Not checked: a full epic run through `/opsx-epic-*`, the ADR step, or archive.
+
+Install the bundle: unzip it, copy `openspec/schemas/*`, `.agents/skills/openspec-epic-management/` and the
+`opsx-epic-*` command files into the target repo (see the README inside the zip).
 
 ## Install (into a target repo)
 
