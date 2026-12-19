@@ -1,0 +1,96 @@
+# {{Product name}} PRD
+
+Status: draft. Owner: {{owner}}. Last updated: {{date}}.
+Unknowns are marked `TODO(question)`. Resolve them before proposing the epic they block.
+
+## 1. Summary
+
+{{One paragraph: who it is for, the problem, the outcome.}}
+
+### Goals
+- {{measurable goal}}
+
+### Non-goals
+- {{explicitly not doing}}
+
+## 2. Users and roles
+
+| Role | Who | Main jobs |
+|---|---|---|
+| {{role}} | {{description}} | {{jobs}} |
+
+## 3. Stack and constraints
+
+| Area | Choice | Notes |
+|---|---|---|
+| Backend | Go | {{framework, router}} |
+| Frontend | TanStack ({{Start / Router + Query}}) | {{UI kit}} |
+| API | OpenAPI, contract-first | spec owned by the strong model; stubs and client types generated |
+| Data | {{datastore}} | {{migrations tool}} |
+| Auth | {{approach}} | |
+| Hosting | {{where}} | |
+| Tooling | Biome, gofmt/goimports, lefthook | run by harness, not by agents |
+
+Constraints: {{compliance, data residency, offline, local-only models, team size, deadline}}
+
+## 4. Epics
+
+MVP cut line: epics E01 to E{{nn}} are MVP. Later epics are phase 2.
+
+Rules: an epic is a user-visible outcome, not a layer. Dependencies point backwards only.
+Stories below are one-line candidates; `/opsx-epic-propose` writes the real ones.
+
+### E01 Foundation
+- **Outcome:** repo, tooling, CI, contract pipeline and auth skeleton are in place so any later epic can start.
+- **In scope:** {{}}
+- **Out of scope:** {{}}
+- **Depends on:** none
+- **UI impact:** none | minor | major
+- **Risk:** low | med | high
+- **Candidate stories:**
+  - {{story title}}
+
+### E02 {{Name}}
+- **Outcome:** {{one line a user would recognise}}
+- **In scope:** {{}}
+- **Out of scope:** {{}}
+- **Depends on:** E01
+- **UI impact:** {{}}
+- **Risk:** {{}}
+- **Candidate stories:**
+  - {{story title}}
+
+<!-- Repeat for each epic. Target 4 to 9 for an MVP. -->
+
+### Dependency order
+
+    E01 -> E02 -> E03
+    E01 -> E04
+
+## 5. Cross-cutting requirements
+
+Epics refer to these instead of repeating them.
+
+- **Security:** see docs/SECURITY.md.
+- **Performance:** {{targets}}
+- **Accessibility and i18n:** {{}}
+- **Observability:** {{logging, metrics}}
+- **Data retention and privacy:** {{}}
+
+## 6. Success metrics
+
+| Metric | Target | How measured |
+|---|---|---|
+| {{}} | {{}} | {{}} |
+
+## 7. Risks and open questions
+
+| # | Question or risk | Blocks | Owner |
+|---|---|---|---|
+| 1 | TODO(question): {{}} | E{{}} | {{}} |
+
+## 8. Related docs
+
+- docs/ARCHITECTURE.md, docs/DESIGN.md, docs/DOMAIN.md, docs/SECURITY.md, docs/TESTING.md
+- api/openapi.yaml
+- AGENTS.md (how agents work in this repo)

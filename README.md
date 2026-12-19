@@ -16,9 +16,11 @@ This repo is laid out exactly like a project root, so you can copy pieces straig
     .agents/skills/
       openspec-epic-management/        epic skill: propose, next, status, sync, replan
       task-breakdown/                  skill: small, self-contained tasks for cheap models
+      project-bootstrap/               skill + templates: interview, then PRD.md (stack split into epics) and project docs
     .claude/
       agents/                          oc-dispatch, spec-reviewer, security-reviewer, test-runner, code-searcher
       commands/opsx-epic-*.md          /opsx-epic-propose, -next, -status, -sync, -replan
+      commands/bootstrap.md            /bootstrap: generate PRD.md and supporting docs
       skills/                          symlinks to .agents/skills/* so Claude Code finds them
       hooks/fmt.sh + settings.json     PostToolUse hook: format and safe-fix the edited file
     scripts/
@@ -45,6 +47,18 @@ Not checked: a full epic run through `/opsx-epic-*`, the ADR step, or archive.
 
 Cursor and Copilot adapters from the original bundle are not included (you use Claude Code and OpenCode).
 They remain in git history (`bundles/epic-intent-driven.zip`, commits c71aa30 and 7ce0374).
+
+## Bootstrap a new project (/bootstrap)
+
+After installing into a target repo, run `/bootstrap` (optionally with a few lines on the product and stack).
+It asks one round of questions, writes `PRD.md` with the epics and shows you the split for approval, then writes:
+`AGENTS.md` (+ `CLAUDE.md` symlink), `docs/{ARCHITECTURE,DESIGN,DOMAIN,SECURITY,TESTING}.md`,
+`api/openapi.yaml` skeleton, `.opencode/agent/{senior-dev,senior-qa,adversarial-reviewer}.md`, `.env.example`,
+and a `context:` block in `openspec/config.yaml`. Existing files are never overwritten (a `.new` copy is written instead),
+unknowns become `TODO(question)`, and nothing is committed. Then run `/opsx-epic-propose` for E01.
+
+The bootstrap `AGENTS.md` already contains the routing section, so skip the `cat AGENTS.claude-section.md >> AGENTS.md`
+install step if you bootstrap. Keep the two copies in sync when you change routing rules.
 
 ## OpenSpec CLI setup (once per machine)
 
