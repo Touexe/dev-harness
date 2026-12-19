@@ -1,26 +1,55 @@
 {
   "name": "backend-fastapi",
   "kind": "backend",
-  "contract": {
-    "mode": "code-first",
-    "spec": "api/openapi.json",
-    "gen": "python scripts/export_openapi.py",
-    "note": "Pydantic models and route signatures ARE the contract: the strong model writes them first (schemas, routers, response models with empty bodies). api/openapi.json is exported from the app and never hand-edited. Set APP_MODULE if the app is not app.main:app."
-  },
   "fix": [
     {
-      "glob": ["*.py"],
+      "glob": [
+        "*.py"
+      ],
       "fix": "ruff format --quiet {files}; ruff check --fix --quiet {files}",
       "check": "ruff check {files} && ruff format --check {files}"
     }
   ],
   "gate": [
-    {"name": "mypy", "cmd": "mypy .", "when": ["mypy.ini", "pyproject.toml"], "optional": true},
-    {"name": "pytest", "cmd": "pytest -q", "when": ["pyproject.toml", "pytest.ini", "tests"]}
+    {
+      "name": "mypy",
+      "cmd": "mypy .",
+      "when": [
+        "mypy.ini",
+        "pyproject.toml"
+      ],
+      "optional": true
+    },
+    {
+      "name": "pytest",
+      "cmd": "pytest -q",
+      "when": [
+        "pyproject.toml",
+        "pytest.ini",
+        "tests"
+      ]
+    },
+    {
+      "name": "generated code",
+      "cmd": "scripts/check-generated.sh \"python scripts/export_openapi.py\"",
+      "when": [
+        "api/openapi.json"
+      ],
+      "optional": true
+    }
   ],
   "commands": {
     "test": "pytest -q",
     "run": "uvicorn app.main:app --reload"
   },
-  "files": [{"from": "files/export_openapi.py", "to": "scripts/export_openapi.py"}]
+  "files": [
+    {
+      "from": "files/export_openapi.py",
+      "to": "scripts/export_openapi.py"
+    }
+  ],
+  "recommended": [
+    "Let the strong model write pydantic schemas and route signatures first (empty bodies); cheap models fill them in.",
+    "scripts/export_openapi.py exports api/openapi.json from the app (set APP_MODULE if it is not app.main:app); the 'generated code' gate keeps that file fresh once it is checked in."
+  ]
 }

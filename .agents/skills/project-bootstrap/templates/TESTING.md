@@ -16,7 +16,7 @@ Every Gherkin scenario in a change's specs maps to at least one test. Name tests
 
 ## Gate commands (what `test-runner` runs)
 
-Run `scripts/gate.sh`. It runs the gate list from `.harness/stack.json` (build, typecheck, tests, contract check),
+Run `scripts/gate.sh`. It runs the gate list from `.harness/stack.json` (build, typecheck, tests, generated-code freshness),
 skips what does not apply yet, and prints only failures. Add project-specific checks to that file's `gate` list.
 
 ## Definition of done: task

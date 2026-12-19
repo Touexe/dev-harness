@@ -207,11 +207,10 @@ artifacts:
       spacing, component patterns) so later steps do not re-decide it.
 
       - For changes that cross the frontend/backend boundary, define the API
-      contract here (endpoints, request and response shapes, error shape).
-      For a spec-first stack (contract.mode in .harness/stack.json) that is the
-      spec path; for a code-first stack it is the typed schemas and route
-      signatures the spec is exported from. Exported specs, server stubs and
-      client types are generated and never hand-written.
+      contract here (endpoints, request and response shapes, error shape) in
+      whatever form the project uses, such as an API spec or typed schemas.
+      Generated files (stubs, exported specs, client types) are never
+      hand-written.
 
 
       Good design docs explain the "why" behind technical decisions.

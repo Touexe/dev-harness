@@ -30,7 +30,7 @@ Stack profile (parts from `scripts/stack.sh list`, or custom): {{backend-fastapi
 |---|---|---|
 | Backend | {{language, framework}} | {{router, ORM}} |
 | Frontend | {{framework, or none}} | {{UI kit}} |
-| API contract | {{spec-first or code-first}} | strong model writes the contract first; generated code is never hand-edited |
+| API | {{REST / GraphQL / RPC / none}} | {{how it is defined, for example an OpenAPI spec or typed schemas}} |
 | Data | {{datastore}} | {{migrations tool}} |
 | Auth | {{approach}} | |
 | Hosting | {{where}} | |
@@ -62,7 +62,7 @@ Status is `planned`, `active`, `done`, `cut` or `deferred`. A `cut` or `deferred
 Stories below are one-line candidates; `/opsx-epic-propose` writes the real ones.
 
 ### E01 Foundation
-- **Outcome:** repo, tooling, CI, contract pipeline and auth skeleton are in place so any later epic can start.
+- **Outcome:** repo, tooling, CI, code-generation pipeline (if any) and auth skeleton are in place so any later epic can start.
 - **In scope:** {{}}
 - **Out of scope:** {{}}
 - **Depends on:** none
@@ -115,6 +115,6 @@ Epics refer to these instead of repeating them.
 ## 8. Related docs
 
 - docs/ARCHITECTURE.md, docs/DESIGN.md, docs/DOMAIN.md, docs/SECURITY.md, docs/TESTING.md
-- the API contract (`contract.spec` in `.harness/stack.json`)
+- the API definition, if the project has one (path in docs/ARCHITECTURE.md)
 - adr/ (durable technical decisions, immutable; changed only by a superseding ADR)
 - AGENTS.md (how agents work in this repo)

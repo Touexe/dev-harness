@@ -1,28 +1,53 @@
 {
   "name": "backend-go",
   "kind": "backend",
-  "contract": {
-    "mode": "spec-first",
-    "spec": "api/openapi.yaml",
-    "gen": "oapi-codegen -config api/oapi.yaml api/openapi.yaml",
-    "note": "OpenAPI spec is written first by the strong model; Go stubs are generated and never hand-edited. Needs api/oapi.yaml."
-  },
   "fix": [
     {
-      "glob": ["*.go"],
+      "glob": [
+        "*.go"
+      ],
       "fix": "goimports -w {files}; gofmt -w {files}",
       "check": "test -z \"$(gofmt -l {files})\""
     }
   ],
   "gate": [
-    {"name": "go build", "cmd": "go build ./...", "when": ["go.mod"]},
-    {"name": "go vet", "cmd": "go vet ./...", "when": ["go.mod"]},
-    {"name": "go test", "cmd": "go test ./...", "when": ["go.mod"]}
+    {
+      "name": "go build",
+      "cmd": "go build ./...",
+      "when": [
+        "go.mod"
+      ]
+    },
+    {
+      "name": "go vet",
+      "cmd": "go vet ./...",
+      "when": [
+        "go.mod"
+      ]
+    },
+    {
+      "name": "go test",
+      "cmd": "go test ./...",
+      "when": [
+        "go.mod"
+      ]
+    },
+    {
+      "name": "generated code",
+      "cmd": "scripts/check-generated.sh \"oapi-codegen -config api/oapi.yaml api/openapi.yaml\"",
+      "when": [
+        "api/oapi.yaml"
+      ],
+      "optional": true
+    }
   ],
   "commands": {
     "build": "go build ./...",
     "test": "go test ./...",
     "run": "go run ./cmd/server"
   },
-  "templates": ["openapi.yaml"]
+  "recommended": [
+    "Define the API first (OpenAPI spec, see templates/openapi.yaml in the project-bootstrap skill) and generate server stubs with oapi-codegen; the strong model writes the spec, never hand-edit generated files.",
+    "The 'generated code' gate runs only if api/oapi.yaml exists; edit or remove it in .harness/stack.json if you generate differently."
+  ]
 }

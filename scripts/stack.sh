@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Compose the project's stack profile from reusable parts in stacks/ and write .harness/stack.json.
-# The scripts (fix.sh, gate.sh, check-contract.sh) and the agents read that one file.
+# The scripts (fix.sh, gate.sh) and the agents read that one file.
 #
 # usage:
 #   scripts/stack.sh list                          available parts
@@ -43,35 +43,19 @@ def load_parts():
 
 
 def merge(parts):
-    prof = {"stack": [p["name"] for p in parts], "contract": {"mode": "none"}, "fix": [], "gate": [],
-            "commands": {}, "notes": []}
-    spec = gen = client = None
+    prof = {"stack": [p["name"] for p in parts], "fix": [], "gate": [], "commands": {}, "notes": []}
     for p in parts:
-        c = p.get("contract", {})
-        if c.get("mode"):
-            prof["contract"]["mode"] = c["mode"]
-            spec, gen = c.get("spec"), c.get("gen")
-        if c.get("client_gen"):
-            client = c["client_gen"]
-        if c.get("note"):
-            prof["notes"].append(f"{p['name']}: {c['note']}")
         prof["fix"] += p.get("fix", [])
         prof["gate"] += p.get("gate", [])
         for k, v in p.get("commands", {}).items():
             prof["commands"][f"{p['kind']}-{k}" if k in prof["commands"] else k] = v
-    if prof["contract"]["mode"] != "none":
-        prof["contract"]["spec"] = spec
-        steps = [gen] if gen else []
-        if client:
-            steps.append(client.replace("{spec}", spec or ""))
-        prof["contract"]["gen"] = " && ".join(steps)
+        prof["notes"] += [f"{p['name']}: {n}" for n in p.get("recommended", [])]
     return prof
 
 
 if cmd == "list":
     for name, p in load_parts().items():
-        c = p.get("contract", {}).get("mode", "")
-        print(f"{name:20} {p['kind']:9} {('contract: ' + c) if c else ''}")
+        print(f"{name:20} {p['kind']}")
     sys.exit(0)
 
 if cmd == "show":
@@ -80,7 +64,6 @@ if cmd == "show":
         sys.exit(1)
     prof = json.loads(target.read_text())
     print("stack:", " + ".join(prof.get("stack", [])) or "(custom)")
-    print("contract:", prof.get("contract", {}).get("mode", "none"), prof.get("contract", {}).get("spec", ""))
     print("fix globs:", ", ".join(g for f in prof.get("fix", []) for g in f["glob"]))
     print("gate:", ", ".join(g["name"] for g in prof.get("gate", [])))
     sys.exit(0)
@@ -116,8 +99,8 @@ if cmd == "init":
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(root / "stacks" / f["from"], dst)
                 print(f"copied {dst}")
-        for t in p.get("templates", []):
-            print(f"note: {p['name']} uses the template {t} (bootstrap copies it)")
+        for n in p.get("recommended", []):
+            print(f"recommended ({p['name']}): {n}")
     sys.exit(0)
 
 print(f"unknown command '{cmd}' (list|init|show)", file=sys.stderr)

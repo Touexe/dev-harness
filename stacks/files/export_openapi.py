@@ -1,6 +1,6 @@
 """Export the FastAPI app's OpenAPI document to api/openapi.json.
 
-Run via the contract check (scripts/check-contract.sh) or `python scripts/export_openapi.py`.
+Run `python scripts/export_openapi.py`, or via the 'generated code' gate (scripts/check-generated.sh).
 Deterministic output (sorted keys, trailing newline) so a stale export shows up as a git diff.
 Set APP_MODULE to "package.module:attribute" if the app is not app.main:app.
 """

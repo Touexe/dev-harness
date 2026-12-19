@@ -26,8 +26,8 @@ This repo is laid out exactly like a project root, so you can copy pieces straig
     scripts/
       oc.sh                            dispatch a task to an OpenCode agent, then run fix.sh on what it changed
       fix.sh                           run the stack's formatters and safe lint fixes on given files
-      check-contract.sh                fails if generated contract code (stubs, exported spec, client types) is stale
-      gate.sh                          run the stack's build, typecheck, test and contract checks; print only failures
+      check-generated.sh               fails if regenerating checked-in generated files changes them (any stack)
+      gate.sh                          run the stack's build, typecheck, test and other gate checks; print only failures
       stack.sh                         compose .harness/stack.json from stacks/ parts (list, init, show)
       facts.sh                         validate, list, review and ack worker fact files
       dispatch-stats.sh                per-model and per-task dispatch stats from the .git log
@@ -143,15 +143,12 @@ Or set `model:` per agent in `.opencode/agent/*.md` and leave the variables unse
 
 ## Choosing your stack (.harness/stack.json)
 
-Nothing in the scripts is tied to a language. `scripts/stack.sh init <backend part> [<frontend part>]` writes the
-project's `.harness/stack.json` (formatters, gate checks, contract commands), and `fix.sh`, `gate.sh`,
-`check-contract.sh`, the git hooks and `test-runner` read it. Included parts: `backend-go`, `backend-fastapi`,
-`frontend-tanstack`. Add your own by copying the closest part (see `stacks/README.md`).
-
-Contract mode follows the backend. Go is spec-first (OpenAPI spec written first, stubs generated). FastAPI is code-first:
-the strong model writes the pydantic schemas and route signatures first, `scripts/export_openapi.py` exports
-`api/openapi.json`, and the contract check fails when that export or the client types are stale. Override paths and
-commands by editing `.harness/stack.json`, or with `OPENAPI_SPEC` and `GEN_CMD`.
+Nothing in the scripts is tied to a language or an API style. `scripts/stack.sh init <backend part> [<frontend part>]`
+writes the project's `.harness/stack.json` (formatters, gate checks, commands), and `fix.sh`, `gate.sh`, the git hooks and
+`test-runner` read it. Included parts are starting points: `backend-go`, `backend-fastapi`, `frontend-tanstack`.
+They carry recommendations (for example "write the interface first, generate stubs, never hand-edit them") that you can
+take or delete. If your project checks in generated files, add a gate entry using `scripts/check-generated.sh "<regenerate
+command>"`. Add your own stack by copying the closest part (see `stacks/README.md`).
 
 ## Check before first use (untested against live tools)
 
@@ -159,7 +156,7 @@ commands by editing `.harness/stack.json`, or with `OPENAPI_SPEC` and `GEN_CMD`.
 - Agent names match `.opencode/agent/` (senior-dev, senior-qa, adversarial-reviewer).
 - Keep the template's senior-dev routing in openspec/config.yaml commented out.
 - Hook behavior (stdin JSON, exit code 2 feeding stderr back to Claude) matches your Claude Code version.
-- `stack.sh`, `fix.sh` and `gate.sh` were tested on a scratch FastAPI project (ruff, pytest, mypy, code-first contract) and a Go + TanStack profile composition only; the Go and Biome commands themselves were not run.
+- `stack.sh`, `fix.sh` and `gate.sh` were tested on a scratch FastAPI project (ruff, pytest, mypy, generated-code check) and a Go + TanStack profile composition only; the Go and Biome commands themselves were not run.
 - `scripts/facts.sh`, `check-epics.sh` and `dispatch-stats.sh` are tested on sample data only; `oc.sh`'s fact validation and dispatch log have not been run against a live OpenCode.
 - The `/opsx-epic-*` commands were copied from the Cursor adapters; confirm Claude Code lists them.
 

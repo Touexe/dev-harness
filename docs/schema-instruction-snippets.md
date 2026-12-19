@@ -14,9 +14,8 @@ are listed in AGENTS.md under "Skills". For each one that applies to this change
 - Put any decision that is hard to reverse in an ADR.
 For UI changes, record the visual direction here (colors, type, spacing, component
 patterns). Later steps must not need to re-decide these.
-For fullstack changes, define the API contract here (the OpenAPI spec if spec-first, or the typed
-schemas and route signatures it is exported from if code-first); stubs, exported specs and
-client types are generated from it.
+For changes across a boundary, define the interface here in whatever form the project uses
+(an API spec, typed schemas); generated files are never hand-written.
 ```
 
 ## tasks artifact

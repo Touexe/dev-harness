@@ -26,7 +26,7 @@ Check which of these already exist: `PRD.md`, `AGENTS.md`, `CLAUDE.md`, `docs/`,
 Ask at most one round with AskUserQuestion (max 4 questions), then one free-text follow-up only if the product is still unclear. Cover:
 
 1. **Product**: one or two sentences, who uses it, what outcome they get. Free text.
-2. **Stack**: no default. If code or `.harness/stack.json` already shows it, confirm in one line. Otherwise ask, offering the parts from `scripts/stack.sh list` (one backend, plus a frontend or none), for example FastAPI + TanStack or Go + TanStack. If their stack is not listed (Django, NestJS, Rails, ...), do not guess commands: add a new part by copying the closest one in `stacks/` (see `stacks/README.md`) and fill it from what they tell you, with `TODO(question)` for anything unknown. The backend part decides the contract mode (spec-first or code-first). Also ask hosting and datastore.
+2. **Stack**: no default. If code or `.harness/stack.json` already shows it, confirm in one line. Otherwise ask, offering the parts from `scripts/stack.sh list` (one backend, plus a frontend or none), for example FastAPI + TanStack or Go + TanStack. If their stack is not listed (Django, NestJS, Rails, ...), do not guess commands: add a new part by copying the closest one in `stacks/` (see `stacks/README.md`) and fill it from what they tell you, with `TODO(question)` for anything unknown. Parts are recommendations; the user can change anything in `.harness/stack.json`. Also ask hosting and datastore.
 3. **Scope shape**: MVP only, or MVP plus later phases. Whether there are multiple user roles.
 4. **Constraints**: compliance, data residency, offline, self-hosted or local-only LLM, team size, deadline.
 
@@ -48,7 +48,7 @@ verifiable deliverable a user would recognise, never a build step or a layer. Li
 separately and never add epics the user did not ask for or the product does not need. Rules for epics:
 
 - An epic is a user-visible outcome, never a layer. "Backend" and "Frontend" are not epics.
-- E01 is Foundation: repo, tooling, CI, contract pipeline, auth skeleton. Everything else may depend on it.
+- E01 is Foundation: repo, tooling, CI, code generation (if any), auth skeleton. Everything else may depend on it.
 - Prefer vertical slices that cross API + UI + data. Target 4 to 9 epics for an MVP; if more, group or defer.
 - Each epic has: ID, outcome (one line), in scope, out of scope, depends on, UI impact (none / minor / major), risk (low / med / high), and 3 to 6 candidate stories as one-line titles only. Stories get written properly by `/opsx-epic-propose`.
 - Order epics so dependencies point backwards only. Include a dependency list at the end; no cycles.
@@ -76,10 +76,10 @@ Claude's tokens are the expensive ones, so Claude writes only what needs its jud
 
 | File | Source |
 |---|---|
-| `.harness/stack.json` | run `<harness clone>/scripts/stack.sh init <backend part> [<frontend part>]` from the project root. It also copies part-specific helper files (for example `scripts/export_openapi.py`). Do not hand-write it. |
-| `api/openapi.yaml` | only when the contract mode is spec-first (for example backend-go): `templates/openapi.yaml`, then set only the title. No invented endpoints. For code-first stacks (for example backend-fastapi) do not create it; the spec is exported from the app. |
+| `.harness/stack.json` | run `<harness clone>/scripts/stack.sh init <backend part> [<frontend part>]` from the project root. It also copies part-specific helper files (for example `scripts/export_openapi.py`) and prints the part's recommendations; relay them briefly, do not enforce them. Do not hand-write the file. |
+| `api/openapi.yaml` | optional: only if the project defines its API with OpenAPI, copy `templates/openapi.yaml` and set only the title. No invented endpoints. Skip for other API styles. |
 | `.opencode/agent/*.md` | `templates/opencode-agents/`. Leave `model:` unset; models come from OC_* env vars. |
-| `docs/facts.md`, `docs/fact.example.json`, `scripts/{facts,check-epics,dispatch-stats,fix,gate,check-contract,oc}.sh`, `.claude/hooks/fmt.sh` | harness copies. Do not edit them. |
+| `docs/facts.md`, `docs/fact.example.json`, `scripts/{facts,check-epics,dispatch-stats,fix,gate,check-generated,oc}.sh`, `.claude/hooks/fmt.sh` | harness copies. Do not edit them. |
 | `docs/ARCHITECTURE.md`, `DESIGN.md`, `DOMAIN.md`, `SECURITY.md`, `TESTING.md` | `templates/`. Empty stubs. Do not fill them now. |
 
 **Deferred:** a stub doc is filled when the first epic that needs it starts (for example DOMAIN.md and ARCHITECTURE.md

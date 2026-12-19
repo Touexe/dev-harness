@@ -5,7 +5,7 @@
 # exit 0 = all ran checks passed, 1 = at least one failed.
 #
 # Each gate entry: {"name", "cmd", "when": [files that must exist], "optional": true to skip if the tool is missing}.
-# The API contract check runs last when the profile has a contract mode other than "none".
+# Checks that generated files are fresh are ordinary entries using scripts/check-generated.sh.
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -24,8 +24,6 @@ env["PATH"] = os.pathsep.join([os.path.join(root, ".venv", "bin"), os.path.join(
                                env.get("PATH", "")])
 
 gates = list(prof.get("gate", []))
-if prof.get("contract", {}).get("mode", "none") != "none" and Path("scripts/check-contract.sh").is_file():
-    gates.append({"name": "contract", "cmd": "scripts/check-contract.sh", "when": [prof["contract"].get("spec", "")]})
 
 failed = ran = 0
 for g in gates:
