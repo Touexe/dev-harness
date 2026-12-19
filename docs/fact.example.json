@@ -1,0 +1,12 @@
+{
+  "task_id": "1.2",
+  "summary": "Rate limiter rejects the 6th request in a window",
+  "detail": "Implemented a token bucket per API key. The table test covers burst, refill and two keys in parallel. The refill path reads the clock directly, so the test uses a fake clock injected through the constructor.",
+  "evidence": "ok  \texample.com/app/ratelimit\t0.031s",
+  "confidence": "observed",
+  "source": "test_output",
+  "outcome": "positive",
+  "clues": [
+    "internal/auth/session.go also reads time.Now() directly; same fake-clock approach would make its expiry tests deterministic"
+  ]
+}

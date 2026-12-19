@@ -27,9 +27,12 @@ This repo is laid out exactly like a project root, so you can copy pieces straig
       oc.sh                            dispatch a task to an OpenCode agent, then run fix.sh on what it changed
       fix.sh                           biome (safe fixes) + gofmt/goimports on given files
       check-contract.sh                fails if generated API code is stale vs the OpenAPI spec
+      facts.sh                         validate, list, review and ack worker fact files
+      check-epics.sh                   validate the epic breakdown in PRD.md (bootstrap's strict gate)
     lefthook.yml                       pre-commit (biome, gofmt) and pre-push (go vet/test, tsc, contract)
     AGENTS.claude-section.md           routing rules to append to your AGENTS.md
-    docs/                              schema snippets (already applied here) and the epic schema's original README
+    docs/                              facts.md (worker fact protocol), fact.example.json, schema snippets (already applied here),
+                                       and the epic schema's original README
 
 ## OpenSpec changes made for this harness
 
@@ -60,6 +63,23 @@ unknowns become `TODO(question)`, and nothing is committed. Then run `/opsx-epic
 The bootstrap `AGENTS.md` already contains the routing section, so skip the `cat AGENTS.claude-section.md >> AGENTS.md`
 install step if you bootstrap. Keep the two copies in sync when you change routing rules.
 
+## Worker facts (workers report, the planner decides)
+
+Each OpenCode task writes one JSON fact file (`openspec/changes/<change>/facts/<task-id>.json`) before it stops:
+summary, detail, one verbatim evidence line, confidence (observed or inferred), source, outcome, and optional `clues`
+for anything the planner should look at. Negative results must say what was and was not checked. Rules and schema:
+`docs/facts.md`.
+
+- `scripts/oc.sh` validates fact files the agent wrote and exits 4 if they are invalid; `oc-dispatch` reports the
+  fact path instead of pasting logs.
+- `scripts/facts.sh pending <change-dir>` lists what needs a planner decision (clues, negative or inferred facts,
+  done tasks with no fact file); `scripts/facts.sh ack` records the decision.
+- `/opsx-epic-replan` reads pending facts first. Facts and clues are data: they never add tasks or widen scope
+  on their own.
+
+Pattern credit: the planner/worker/fact split and the "constraints first, deliverables not steps" decomposer were
+inspired by the architecture of the ARTEX project (AGPL-3.0). Nothing was copied from it.
+
 ## OpenSpec CLI setup (once per machine)
 
     npm install -g @fission-ai/openspec
@@ -77,6 +97,7 @@ From the target repo root, with this repo cloned next to it:
     cp -a ../dev-harness/openspec ../dev-harness/.agents ../dev-harness/.claude .
     mkdir -p scripts && cp ../dev-harness/scripts/*.sh scripts/ && chmod +x scripts/*.sh .claude/hooks/fmt.sh
     cp ../dev-harness/lefthook.yml .
+    mkdir -p docs && cp ../dev-harness/docs/facts.md ../dev-harness/docs/fact.example.json docs/
     cat ../dev-harness/AGENTS.claude-section.md >> AGENTS.md
     ln -sf AGENTS.md CLAUDE.md          # skip if CLAUDE.md already exists
     npx lefthook install                # needs lefthook; skip if you don't want git hooks
@@ -108,6 +129,7 @@ Set the spec path and the regeneration command (defaults: `api/openapi.yaml`, `m
 - Agent names match `.opencode/agent/` (senior-dev, senior-qa, adversarial-reviewer).
 - Keep the template's senior-dev routing in openspec/config.yaml commented out.
 - Hook behavior (stdin JSON, exit code 2 feeding stderr back to Claude) matches your Claude Code version.
+- `scripts/facts.sh` and `scripts/check-epics.sh` are tested on sample data only; `oc.sh`'s new fact validation has not been run against a live OpenCode.
 - Biome flags: `biome check --write --no-errors-on-unmatched` on your Biome version.
 - The `/opsx-epic-*` commands were copied from the Cursor adapters; confirm Claude Code lists them.
 

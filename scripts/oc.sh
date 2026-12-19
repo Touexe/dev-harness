@@ -44,7 +44,20 @@ if [ -n "$CHANGED" ] && [ -x "$(dirname "$0")/fix.sh" ]; then
   echo "$CHANGED" | xargs -d '\n' "$(dirname "$0")/fix.sh" > "$FIXLOG" 2>&1 || FIXSTATUS=$?
 fi
 
+# Fact files the agent wrote or changed must be valid (see docs/facts.md). A missing file is caught by oc-dispatch,
+# which knows the expected path.
+FACTSTATUS=0
+FACTLOG=$(mktemp /tmp/oc-facts-XXXXXX.log)
+FACTFILES=$(printf '%s\n' "$CHANGED" | grep -E '/facts/[^/]+\.json$' || true)
+if [ -n "$FACTFILES" ] && [ -x "$(dirname "$0")/facts.sh" ]; then
+  echo "$FACTFILES" | xargs -d '\n' "$(dirname "$0")/facts.sh" validate > "$FACTLOG" 2>&1 || FACTSTATUS=$?
+fi
+
 echo "exit=$CODE agent=$AGENT model=${MODEL:-default} log=$LOG"
+if [ "$FACTSTATUS" -ne 0 ]; then
+  echo "--- invalid fact file(s) ---"
+  tail -n 15 "$FACTLOG"
+fi
 if [ "$FIXSTATUS" -ne 0 ]; then
   echo "--- lint problems remaining (not auto-fixable) ---"
   tail -n 25 "$FIXLOG"
@@ -53,4 +66,5 @@ echo "--- changed files (git status --short) ---"
 git status --short 2>/dev/null | head -n 30
 echo "--- log tail ---"
 tail -n 30 "$LOG"
+[ "$CODE" -eq 0 ] && [ "$FACTSTATUS" -ne 0 ] && exit 4
 exit $CODE

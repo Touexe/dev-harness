@@ -32,9 +32,20 @@ Ask at most one round with AskUserQuestion (max 4 questions), then one free-text
 
 If the user already gave this in conversation, do not ask again; confirm in one line and go.
 
-## Step 3: Write PRD.md first
+## Step 3: Constraints, then PRD.md
 
-Use `templates/PRD.md`. The epic breakdown is the most important part. Rules for epics:
+**Constraints first.** Before decomposing anything, pull out the operator's rules about what agents may and may not do
+(for example "never touch production", "only change the billing module", "no new dependencies") and put them in the
+PRD's "Operating constraints for agents" table:
+- `deny` for forbidden operations, `allow` for an explicitly bounded scope. When unsure which, use `deny`.
+- Only constraints the user actually stated or emphasized. Record the quote or source in the last column. Never invent one.
+- Self-contained: replace "the current repo/service/database" with the concrete name. These rules are copied into other
+  prompts later and cannot be resolved out of context.
+- If the user stated none, delete the example rows and move on.
+
+Then write the PRD from `templates/PRD.md`. The epic breakdown is the most important part. A goal here is a
+verifiable deliverable a user would recognise, never a build step or a layer. List independent deliverables
+separately and never add epics the user did not ask for or the product does not need. Rules for epics:
 
 - An epic is a user-visible outcome, never a layer. "Backend" and "Frontend" are not epics.
 - E01 is Foundation: repo, tooling, CI, contract pipeline, auth skeleton. Everything else may depend on it.
@@ -42,6 +53,11 @@ Use `templates/PRD.md`. The epic breakdown is the most important part. Rules for
 - Each epic has: ID, outcome (one line), in scope, out of scope, depends on, UI impact (none / minor / major), risk (low / med / high), and 3 to 6 candidate stories as one-line titles only. Stories get written properly by `/opsx-epic-propose`.
 - Order epics so dependencies point backwards only. Include a dependency list at the end; no cycles.
 - Mark the MVP cut line explicitly.
+
+**Strict output gate.** Run `scripts/check-epics.sh PRD.md`. If it reports problems, fix exactly those and run it
+once more. If it still fails, stop and show the user the remaining errors instead of continuing; never hand over an
+epic list that does not pass. (If the script is missing, check the same rules by hand: unique ids, all fields present,
+dependencies only point backwards, no layer-named epics.)
 
 Show the user the epic list (IDs, outcomes, dependencies) in the reply and ask for changes before generating the rest. The other docs are cheap to regenerate; a wrong epic split is not.
 
@@ -59,9 +75,10 @@ After the epic split is accepted, write these from templates, filling only what 
 | `docs/TESTING.md` | `templates/TESTING.md` | Definition of done, test layers, what test-runner runs. |
 | `api/openapi.yaml` | `templates/openapi.yaml` | Skeleton only: info, servers, health endpoint, error schema, auth scheme. No invented endpoints. |
 | `.opencode/agent/*.md` | `templates/opencode-agents/` | senior-dev, senior-qa, adversarial-reviewer. Leave `model:` unset; models come from OC_* env vars. |
+| `docs/facts.md`, `docs/fact.example.json`, `scripts/facts.sh`, `scripts/check-epics.sh` | harness copies | Worker fact protocol and its validator. Do not edit them. |
 | `.env.example` | none | Only variables the PRD or stack implies; no real values. |
 
-Then edit `openspec/config.yaml`: keep `schema: spec-driven`, and add a short `context:` block (stack, constraints an agent cannot infer, pointers to `PRD.md` and `docs/`). Do not paste the PRD into it. Keep the template's senior-dev routing commented out.
+Then edit `openspec/config.yaml`: keep `schema: spec-driven`, and add a short `context:` block (stack, constraints an agent cannot infer, pointers to `PRD.md` and `docs/`). Copy the operating constraints into it verbatim as a "Constraints" list (`deny:` / `allow:` lines), and into `AGENTS.md` under Conventions, so every later prompt carries them. Do not paste the PRD into it. Keep the template's senior-dev routing commented out.
 
 ## Step 5: Consistency pass
 
@@ -70,6 +87,7 @@ Before reporting, check and fix:
 - Domain terms in DOMAIN.md, DESIGN.md and ARCHITECTURE.md match PRD wording.
 - Stack named in AGENTS.md equals the stack in PRD and ARCHITECTURE.
 - No file references a path that the other docs do not define.
+- Operating constraints in the PRD, `openspec/config.yaml` and `AGENTS.md` are word-for-word identical.
 - Count the `TODO(question)` markers per file.
 
 ## Step 6: Report

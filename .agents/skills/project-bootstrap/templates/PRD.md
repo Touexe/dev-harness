@@ -33,6 +33,19 @@ Unknowns are marked `TODO(question)`. Resolve them before proposing the epic the
 
 Constraints: {{compliance, data residency, offline, local-only models, team size, deadline}}
 
+### Operating constraints for agents
+
+Rules about what agents may and may not do in this project. Only constraints the owner actually stated;
+never invented. Each must be self-contained: write the concrete target, never "the current service" or
+"this repo". When unsure whether a rule allows or forbids, record it as `deny`.
+
+| Type | Rule (self-contained) | Stated by (quote or source) |
+|---|---|---|
+| deny | {{e.g. "No schema migrations against the production database from any agent"}} | {{where the owner said it}} |
+| allow | {{e.g. "Only change files under internal/billing and web/src/billing"}} | {{}} |
+
+Delete the example rows if the owner stated no constraints.
+
 ## 4. Epics
 
 MVP cut line: epics E01 to E{{nn}} are MVP. Later epics are phase 2.
