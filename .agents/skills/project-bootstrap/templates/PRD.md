@@ -21,6 +21,9 @@ Unknowns are marked `TODO(question)`. Resolve them before proposing the epic the
 
 ## 3. Stack and constraints
 
+The stack table is the **initial intent**. Once E01 is archived, the ADRs in `adr/` are the record of technical
+decisions (follow the Supersedes links); if the two disagree, the ADRs win and this table should be updated.
+
 | Area | Choice | Notes |
 |---|---|---|
 | Backend | Go | {{framework, router}} |
@@ -51,6 +54,9 @@ Delete the example rows if the owner stated no constraints.
 MVP cut line: epics E01 to E{{nn}} are MVP. Later epics are phase 2.
 
 Rules: an epic is a user-visible outcome, not a layer. Dependencies point backwards only.
+Status is `planned`, `active`, `done`, `cut` or `deferred`. A `cut` or `deferred` epic stays in the list with a
+`- **Reason:**` line (never delete it), and no live epic may depend on a cut one. Change status here first, then run
+`/opsx-epic-replan`.
 Stories below are one-line candidates; `/opsx-epic-propose` writes the real ones.
 
 ### E01 Foundation
@@ -60,6 +66,7 @@ Stories below are one-line candidates; `/opsx-epic-propose` writes the real ones
 - **Depends on:** none
 - **UI impact:** none | minor | major
 - **Risk:** low | med | high
+- **Status:** planned
 - **Candidate stories:**
   - {{story title}}
 
@@ -70,6 +77,7 @@ Stories below are one-line candidates; `/opsx-epic-propose` writes the real ones
 - **Depends on:** E01
 - **UI impact:** {{}}
 - **Risk:** {{}}
+- **Status:** planned
 - **Candidate stories:**
   - {{story title}}
 
@@ -106,4 +114,5 @@ Epics refer to these instead of repeating them.
 
 - docs/ARCHITECTURE.md, docs/DESIGN.md, docs/DOMAIN.md, docs/SECURITY.md, docs/TESTING.md
 - api/openapi.yaml
+- adr/ (durable technical decisions, immutable; changed only by a superseding ADR)
 - AGENTS.md (how agents work in this repo)

@@ -70,7 +70,7 @@ Claude's tokens are the expensive ones, so Claude writes only what needs its jud
 | File | Notes |
 |---|---|
 | `AGENTS.md` (from `templates/AGENTS.md`) | Keep it short; it is read every session. Create `CLAUDE.md` as a symlink to it if absent. Fill the stack, commands (from real Makefile/package.json, else TODO), layout and constraints. |
-| `openspec/config.yaml` | Keep `schema: spec-driven`. Add a short `context:` block (stack, constraints an agent cannot infer, pointers to `PRD.md`). Copy the operating constraints into it verbatim as `deny:` / `allow:` lines, and into `AGENTS.md` under Conventions. Do not paste the PRD into it. Keep the template's senior-dev routing commented out. |
+| `openspec/config.yaml` | Keep `schema: spec-driven`. Add a short `context:` block (stack, constraints an agent cannot infer, pointers to `PRD.md`). Add one line pointing to the PRD's "Operating constraints for agents" section; do not copy the constraints (they live only in the PRD, and `oc-dispatch` puts them in each worker prompt). Do not paste the PRD into it. Keep the template's senior-dev routing commented out. |
 
 **Copied as-is with `cp`, not filled in (no LLM tokens):**
 
@@ -93,7 +93,7 @@ Claude only for sections that need a decision. Never fill a stub from guesses; u
 Before reporting, check (read only the files Claude wrote):
 - Every epic ID in the PRD is spelled the same everywhere it appears.
 - The stack in `AGENTS.md` equals the stack in the PRD.
-- Operating constraints in the PRD, `openspec/config.yaml` and `AGENTS.md` are word-for-word identical.
+- `openspec/config.yaml` and `AGENTS.md` point to the PRD's operating constraints and do not repeat them.
 - Count the `TODO(question)` markers per file.
 
 ## Step 6: Report

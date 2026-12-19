@@ -318,6 +318,12 @@ Replanning must not:
 - silently change active child scope;
 - mark progress by editing checkboxes (use SYNC after archive instead).
 
+When a story is cut, deferred or materially changed, also review its decisions: read the `adr.md` manifest of each
+affected child change (and `adr/` if a Supersedes chain is involved) and list the in-force ADRs it introduced. For each,
+say whether the decision still holds. If not, propose a new ADR that supersedes it (never edit the old one; the
+`intent-driven` adr step creates it in the next change). Set the epic's Status and Reason in `PRD.md` to match, if a
+PRD exists.
+
 Show proposed changes and their impact on available work. After user confirmation,
 invoke `openspec-update-change` for the epic and pass these constraints. If an
 active child needs revision, handle it separately with `openspec-update-change`

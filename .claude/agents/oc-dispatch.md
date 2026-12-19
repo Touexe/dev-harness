@@ -17,6 +17,7 @@ Steps:
    - the Gherkin scenarios the task must satisfy
    - exact file paths to touch
    - the rule: follow red-green-refactor, do not touch files outside the task
+   - the rows of PRD.md section "Operating constraints for agents" (copy them verbatim; omit if the section has none)
    - the fact file path openspec/changes/<name>/facts/<task-id>.json (task-id as in tasks.md) and the rule:
      write it before stopping, as described in docs/facts.md (not required for adversarial-reviewer)
 3. Run: `OC_TASK=<task-id> bash scripts/oc.sh <agent> "<prompt>"` (task-id as in tasks.md; omit for reviews of drafts)

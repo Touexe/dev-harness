@@ -24,6 +24,15 @@ Append this section to AGENTS.md (CLAUDE.md should be a symlink to AGENTS.md).
 - Skip the full flow for small fixes (roughly under one session): edit directly, run tests, commit.
 - Do not route Claude models through OpenCode. Claude work stays in Claude Code.
 
+## Changing the vision
+
+- Order: `PRD.md` (epic Status and Reason) first, then `/opsx-epic-replan`, then child changes. Never pivot by editing
+  epic files or specs directly. Cut or deferred epics stay in the PRD with a reason; never delete them.
+- `adr/` is never edited. A decision that no longer holds gets a new ADR that supersedes the old one.
+- Cutting or changing an epic does not void its ADRs: review the ones its child changes introduced (replan lists them).
+- Operating constraints live only in the PRD (section "Operating constraints for agents"). `oc-dispatch` copies them
+  into every worker prompt.
+
 ## Worker facts (workers report, the planner decides)
 
 Protocol: `docs/facts.md`. Each senior-dev/senior-qa task writes `openspec/changes/<change>/facts/<task-id>.json`.

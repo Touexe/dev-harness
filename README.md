@@ -66,6 +66,15 @@ written instead), unknowns become `TODO(question)`, and nothing is committed. Th
 The bootstrap `AGENTS.md` already contains the routing section, so skip the `cat AGENTS.claude-section.md >> AGENTS.md`
 install step if you bootstrap. Keep the two copies in sync when you change routing rules.
 
+## When the vision changes
+
+Three things own the truth: `PRD.md` owns scope (each epic has a Status: planned, active, done, cut or deferred, and
+cut or deferred epics keep a Reason and are never deleted), OpenSpec `specs/` own current behavior, and `adr/` owns
+durable technical decisions (immutable; changed only by a new superseding ADR). To pivot: update the PRD, run
+`/opsx-epic-replan` (it lists the ADRs the affected stories introduced and proposes superseding ones where a decision
+no longer holds), then let child changes carry it out. Operating constraints live only in the PRD; `oc-dispatch` copies
+them into each worker prompt. `check-epics.sh` rejects a live epic that depends on a cut one.
+
 ## Worker facts (workers report, the planner decides)
 
 Each OpenCode task writes one JSON fact file (`openspec/changes/<change>/facts/<task-id>.json`) before it stops:
