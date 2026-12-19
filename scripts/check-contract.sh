@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
-# Fails if code generated from the OpenAPI spec (Go server stubs, TypeScript client types)
-# is out of date. Skips quietly if the project has no spec.
+# Fails if generated contract code is out of date: server stubs and client types generated from the OpenAPI
+# spec (spec-first stacks), or the spec exported from the app plus client types (code-first stacks).
+# Skips quietly if the project has no spec.
 #
 # Config (env vars, or edit the defaults):
-#   OPENAPI_SPEC  path to the spec          default: api/openapi.yaml
-#   GEN_CMD       command that regenerates  default: make generate
-#                 e.g. "oapi-codegen -config api/oapi.yaml api/openapi.yaml && npx openapi-typescript api/openapi.yaml -o web/src/api/schema.d.ts"
+#   OPENAPI_SPEC  path to the spec          default: contract.spec in .harness/stack.json, else api/openapi.yaml
+#   GEN_CMD       command that regenerates  default: contract.gen in .harness/stack.json, else make generate
 set -uo pipefail
 
-SPEC="${OPENAPI_SPEC:-api/openapi.yaml}"
-GEN_CMD="${GEN_CMD:-make generate}"
+# Config: env vars win, then .harness/stack.json (contract.spec / contract.gen), then the defaults below.
+PROFILE=".harness/stack.json"
+if [ -f "$PROFILE" ] && command -v python3 >/dev/null 2>&1; then
+  P_SPEC=$(python3 -I -c 'import json;print(json.load(open(".harness/stack.json")).get("contract",{}).get("spec") or "")' 2>/dev/null)
+  P_GEN=$(python3 -I -c 'import json;print(json.load(open(".harness/stack.json")).get("contract",{}).get("gen") or "")' 2>/dev/null)
+fi
+SPEC="${OPENAPI_SPEC:-${P_SPEC:-api/openapi.yaml}}"
+GEN_CMD="${GEN_CMD:-${P_GEN:-make generate}}"
 
 [ -f "$SPEC" ] || { echo "contract: no $SPEC, skipped"; exit 0; }
 

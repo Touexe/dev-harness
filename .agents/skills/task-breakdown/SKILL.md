@@ -23,7 +23,7 @@ Split a task if: it touches more than one layer (schema, API, UI), it needs a ch
 Merge tasks if: one is a trivial edit (rename, one-line change), or two always break unless done together.
 
 ## Ordering
-1. Interfaces, types, schema, and shared contracts first (for fullstack: the API contract, with generated Go stubs and TypeScript client types). These are done by the strong model (Sonnet or Opus), not delegated.
+1. Interfaces, types, schema, and shared contracts first (for fullstack: the API contract, whether the spec itself or the schemas and route signatures it is exported from, plus the generated stubs and client types). These are done by the strong model (Sonnet or Opus), not delegated.
 2. Per scenario: tests (senior-qa) then implementation (senior-dev).
 3. Wiring and integration last, as its own task.
 4. Mark dependencies explicitly ("depends on 1.2").

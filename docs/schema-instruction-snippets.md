@@ -14,7 +14,8 @@ are listed in AGENTS.md under "Skills". For each one that applies to this change
 - Put any decision that is hard to reverse in an ADR.
 For UI changes, record the visual direction here (colors, type, spacing, component
 patterns). Later steps must not need to re-decide these.
-For fullstack changes, define the API contract (OpenAPI) here; Go stubs and TypeScript
+For fullstack changes, define the API contract here (the OpenAPI spec if spec-first, or the typed
+schemas and route signatures it is exported from if code-first); stubs, exported specs and
 client types are generated from it.
 ```
 
@@ -37,17 +38,17 @@ Follow the task-breakdown skill for size, ordering and the task template.
 ## Skills
 Decision skills (read at design, by the strong model):
 - Impeccable: visual direction for UI changes
-- TanStack skills: routing, data fetching, state
-- Go design: package layout, API shape, error handling
+- Frontend framework skills for your stack (for example TanStack: routing, data fetching, state)
+- Backend design skills for your stack (package layout, API shape, error handling)
 
 Constraint skills (distilled into task Context, not loaded by implementers):
-- Go style, TanStack conventions, Biome rules
+- Language style and framework conventions for your stack, formatter and linter rules
 
 Check skills (used at review):
-- Impeccable audit and polish; Go review rules
+- Impeccable audit and polish; review rules for your backend stack
 
 Always-on conventions for implementers (keep under 20 lines):
-- <your Go style rules>
-- <your TanStack conventions>
+- <your backend style rules>
+- <your frontend conventions>
 - Do not run formatters or linters; the harness does.
 ```

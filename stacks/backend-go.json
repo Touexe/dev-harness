@@ -1,0 +1,28 @@
+{
+  "name": "backend-go",
+  "kind": "backend",
+  "contract": {
+    "mode": "spec-first",
+    "spec": "api/openapi.yaml",
+    "gen": "oapi-codegen -config api/oapi.yaml api/openapi.yaml",
+    "note": "OpenAPI spec is written first by the strong model; Go stubs are generated and never hand-edited. Needs api/oapi.yaml."
+  },
+  "fix": [
+    {
+      "glob": ["*.go"],
+      "fix": "goimports -w {files}; gofmt -w {files}",
+      "check": "test -z \"$(gofmt -l {files})\""
+    }
+  ],
+  "gate": [
+    {"name": "go build", "cmd": "go build ./...", "when": ["go.mod"]},
+    {"name": "go vet", "cmd": "go vet ./...", "when": ["go.mod"]},
+    {"name": "go test", "cmd": "go test ./...", "when": ["go.mod"]}
+  ],
+  "commands": {
+    "build": "go build ./...",
+    "test": "go test ./...",
+    "run": "go run ./cmd/server"
+  },
+  "templates": ["openapi.yaml"]
+}

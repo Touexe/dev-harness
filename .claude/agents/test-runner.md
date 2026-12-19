@@ -1,17 +1,15 @@
 ---
 name: test-runner
-description: Runs the project's checks (build, vet, typecheck, tests, API contract) and returns only the failures. Use after any implementation run.
+description: Runs the project's checks via scripts/gate.sh (build, typecheck, tests, API contract) and returns only the failures. Use after any implementation run.
 tools: Bash, Read
 model: haiku
 ---
 
-Run the checks the caller names. If none named, run what exists in the project, in this order,
-stopping at the first failing group:
+Run the checks the caller names. If none named, run `scripts/gate.sh` (it reads .harness/stack.json, runs the
+project's build, typecheck, test and contract checks, and prints only failures). Pass a name filter to run one
+check, for example `scripts/gate.sh pytest`.
 
-1. Go (if go.mod exists): `go build ./...`, `go vet ./...`, `go test ./...`
-2. TypeScript (if tsconfig exists): `npx --no-install tsc --noEmit`, then the frontend test script
-   from package.json (for example `npm test` or the vitest command)
-3. API contract (if scripts/check-contract.sh exists): `scripts/check-contract.sh`
+If `.harness/stack.json` does not exist, say so and stop; do not guess the stack. Never edit the profile.
 
 Do not run formatters or linters. The harness already ran them (scripts/fix.sh).
 
