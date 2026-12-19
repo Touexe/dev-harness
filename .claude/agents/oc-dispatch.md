@@ -19,7 +19,7 @@ Steps:
    - the rule: follow red-green-refactor, do not touch files outside the task
    - the fact file path openspec/changes/<name>/facts/<task-id>.json (task-id as in tasks.md) and the rule:
      write it before stopping, as described in docs/facts.md (not required for adversarial-reviewer)
-3. Run: `bash scripts/oc.sh <agent> "<prompt>"`
+3. Run: `OC_TASK=<task-id> bash scripts/oc.sh <agent> "<prompt>"` (task-id as in tasks.md; omit for reviews of drafts)
 4. For senior-dev and senior-qa runs, run `bash scripts/facts.sh validate <fact file>`. If it fails or the file is
    missing, say so; you may re-dispatch once, telling the agent only what is wrong with the fact file.
 5. Report in under 10 lines: exit status, files changed (from git diff --stat), fact file path and its validate

@@ -59,37 +59,43 @@ once more. If it still fails, stop and show the user the remaining errors instea
 epic list that does not pass. (If the script is missing, check the same rules by hand: unique ids, all fields present,
 dependencies only point backwards, no layer-named epics.)
 
-Show the user the epic list (IDs, outcomes, dependencies) in the reply and ask for changes before generating the rest. The other docs are cheap to regenerate; a wrong epic split is not.
+Show the user the epic list (IDs, outcomes, dependencies) in the reply and ask for changes before generating the rest. A wrong epic split is expensive to undo; the other files are cheap.
 
-## Step 4: Generate the rest
+## Step 4: Generate the rest (cheap by design)
 
-After the epic split is accepted, write these from templates, filling only what the PRD and interview support:
+Claude's tokens are the expensive ones, so Claude writes only what needs its judgement, and everything else is copied or deferred.
 
-| File | Template | Notes |
-|---|---|---|
-| `AGENTS.md` | `templates/AGENTS.md` | Includes the routing and formatting rules. Create `CLAUDE.md` as a symlink to it if absent. Fill the commands table from real files (Makefile, package.json), else TODO. |
-| `docs/ARCHITECTURE.md` | `templates/ARCHITECTURE.md` | Modules, boundaries, data flow, directory map. Mark proposed vs existing. |
-| `docs/DESIGN.md` | `templates/DESIGN.md` | Visual direction. If the product has no UI, say so and keep it to one line. |
-| `docs/DOMAIN.md` | `templates/DOMAIN.md` | Entities, roles, glossary. Terms must match the PRD exactly. |
-| `docs/SECURITY.md` | `templates/SECURITY.md` | Trust boundaries, authn/authz, data classification, threats worth reviewing. |
-| `docs/TESTING.md` | `templates/TESTING.md` | Definition of done, test layers, what test-runner runs. |
-| `api/openapi.yaml` | `templates/openapi.yaml` | Skeleton only: info, servers, health endpoint, error schema, auth scheme. No invented endpoints. |
-| `.opencode/agent/*.md` | `templates/opencode-agents/` | senior-dev, senior-qa, adversarial-reviewer. Leave `model:` unset; models come from OC_* env vars. |
-| `docs/facts.md`, `docs/fact.example.json`, `scripts/facts.sh`, `scripts/check-epics.sh` | harness copies | Worker fact protocol and its validator. Do not edit them. |
-| `.env.example` | none | Only variables the PRD or stack implies; no real values. |
+**Claude writes (after the epic split is accepted):**
 
-Then edit `openspec/config.yaml`: keep `schema: spec-driven`, and add a short `context:` block (stack, constraints an agent cannot infer, pointers to `PRD.md` and `docs/`). Copy the operating constraints into it verbatim as a "Constraints" list (`deny:` / `allow:` lines), and into `AGENTS.md` under Conventions, so every later prompt carries them. Do not paste the PRD into it. Keep the template's senior-dev routing commented out.
+| File | Notes |
+|---|---|
+| `AGENTS.md` (from `templates/AGENTS.md`) | Keep it short; it is read every session. Create `CLAUDE.md` as a symlink to it if absent. Fill the stack, commands (from real Makefile/package.json, else TODO), layout and constraints. |
+| `openspec/config.yaml` | Keep `schema: spec-driven`. Add a short `context:` block (stack, constraints an agent cannot infer, pointers to `PRD.md`). Copy the operating constraints into it verbatim as `deny:` / `allow:` lines, and into `AGENTS.md` under Conventions. Do not paste the PRD into it. Keep the template's senior-dev routing commented out. |
 
-## Step 5: Consistency pass
+**Copied as-is with `cp`, not filled in (no LLM tokens):**
 
-Before reporting, check and fix:
-- Every epic ID in PRD is spelled the same everywhere it appears.
-- Domain terms in DOMAIN.md, DESIGN.md and ARCHITECTURE.md match PRD wording.
-- Stack named in AGENTS.md equals the stack in PRD and ARCHITECTURE.
-- No file references a path that the other docs do not define.
+| File | Source |
+|---|---|
+| `api/openapi.yaml` | `templates/openapi.yaml`, then set only the title. No invented endpoints. |
+| `.opencode/agent/*.md` | `templates/opencode-agents/`. Leave `model:` unset; models come from OC_* env vars. |
+| `docs/facts.md`, `docs/fact.example.json`, `scripts/facts.sh`, `scripts/check-epics.sh`, `scripts/dispatch-stats.sh` | harness copies. Do not edit them. |
+| `docs/ARCHITECTURE.md`, `DESIGN.md`, `DOMAIN.md`, `SECURITY.md`, `TESTING.md` | `templates/`. Empty stubs. Do not fill them now. |
+
+**Deferred:** a stub doc is filled when the first epic that needs it starts (for example DOMAIN.md and ARCHITECTURE.md
+at E01/E02, DESIGN.md at the first UI epic, SECURITY.md before the first auth or data epic). Filling is mechanical
+work from the PRD and the epic's specs: route it to a cheap model through `oc-dispatch` where possible, and use
+Claude only for sections that need a decision. Never fill a stub from guesses; use `TODO(question)`.
+
+`.env.example`: only variables the PRD or stack implies; no real values.
+
+## Step 5: Consistency check
+
+Before reporting, check (read only the files Claude wrote):
+- Every epic ID in the PRD is spelled the same everywhere it appears.
+- The stack in `AGENTS.md` equals the stack in the PRD.
 - Operating constraints in the PRD, `openspec/config.yaml` and `AGENTS.md` are word-for-word identical.
 - Count the `TODO(question)` markers per file.
 
 ## Step 6: Report
 
-Keep it short: files created (and any `.new` files), the epic list with dependency order, the open TODO count per file with the top 3 questions that block epics, and the next command: `/opsx-epic-propose` for E01. Do not describe each file's contents.
+Keep it short: files created (and any `.new` files) and which docs are deferred stubs, the epic list with dependency order, the open TODO count per file with the top 3 questions that block epics, and the next command: `/opsx-epic-propose` for E01. Do not describe each file's contents.

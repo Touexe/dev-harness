@@ -44,9 +44,10 @@ See `docs/fact.example.json`.
 
 ## Planner side
 
-- `scripts/facts.sh pending <change-dir>` lists facts that need a decision (they have clues, are negative, or
-  are only inferred) and done worker tasks that left no fact file.
-- For each: decide and record it with `scripts/facts.sh ack <fact-file> "<decision>"`. Negative facts are
+- `scripts/facts.sh pending <change-dir>` lists facts that need a decision (they have clues or a negative
+  result) and done worker tasks that left no fact file. Plain positive facts need no decision and cost no
+  planner tokens; `scripts/facts.sh list` shows them in one line each if you want a look.
+- For each pending item: decide and record it with `scripts/facts.sh ack <fact-file> "<decision>"`. Negative facts are
   observations, not verdicts: re-examine at most once if the evidence is thin; otherwise respect them.
 - A clue the planner wants to act on goes through `/opsx-epic-replan` (epic level) or a revised `tasks.md`
   (change level), never straight into a dispatch.

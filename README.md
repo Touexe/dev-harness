@@ -28,6 +28,7 @@ This repo is laid out exactly like a project root, so you can copy pieces straig
       fix.sh                           biome (safe fixes) + gofmt/goimports on given files
       check-contract.sh                fails if generated API code is stale vs the OpenAPI spec
       facts.sh                         validate, list, review and ack worker fact files
+      dispatch-stats.sh                per-model and per-task dispatch stats from the .git log
       check-epics.sh                   validate the epic breakdown in PRD.md (bootstrap's strict gate)
     lefthook.yml                       pre-commit (biome, gofmt) and pre-push (go vet/test, tsc, contract)
     AGENTS.claude-section.md           routing rules to append to your AGENTS.md
@@ -54,11 +55,13 @@ They remain in git history (`bundles/epic-intent-driven.zip`, commits c71aa30 an
 ## Bootstrap a new project (/bootstrap)
 
 After installing into a target repo, run `/bootstrap` (optionally with a few lines on the product and stack).
-It asks one round of questions, writes `PRD.md` with the epics and shows you the split for approval, then writes:
-`AGENTS.md` (+ `CLAUDE.md` symlink), `docs/{ARCHITECTURE,DESIGN,DOMAIN,SECURITY,TESTING}.md`,
-`api/openapi.yaml` skeleton, `.opencode/agent/{senior-dev,senior-qa,adversarial-reviewer}.md`, `.env.example`,
-and a `context:` block in `openspec/config.yaml`. Existing files are never overwritten (a `.new` copy is written instead),
-unknowns become `TODO(question)`, and nothing is committed. Then run `/opsx-epic-propose` for E01.
+Claude's tokens are the expensive ones, so Claude writes only what needs judgement:
+`PRD.md` (stack split into epics, plus operating constraints; checked by `scripts/check-epics.sh`), `AGENTS.md`
+(+ `CLAUDE.md` symlink) and a `context:` block in `openspec/config.yaml`. It shows you the epic split for approval first.
+Everything else is copied as-is: the `api/openapi.yaml` skeleton, the three `.opencode/agent/` files, the fact protocol
+and scripts, and empty stubs for `docs/{ARCHITECTURE,DESIGN,DOMAIN,SECURITY,TESTING}.md`. Stubs are filled when the
+first epic that needs them starts, preferably by a cheap model. Existing files are never overwritten (a `.new` copy is
+written instead), unknowns become `TODO(question)`, and nothing is committed. Then run `/opsx-epic-propose` for E01.
 
 The bootstrap `AGENTS.md` already contains the routing section, so skip the `cat AGENTS.claude-section.md >> AGENTS.md`
 install step if you bootstrap. Keep the two copies in sync when you change routing rules.
@@ -72,13 +75,20 @@ for anything the planner should look at. Negative results must say what was and 
 
 - `scripts/oc.sh` validates fact files the agent wrote and exits 4 if they are invalid; `oc-dispatch` reports the
   fact path instead of pasting logs.
-- `scripts/facts.sh pending <change-dir>` lists what needs a planner decision (clues, negative or inferred facts,
-  done tasks with no fact file); `scripts/facts.sh ack` records the decision.
+- `scripts/facts.sh pending <change-dir>` lists what needs a planner decision (clues, negative results, done tasks
+  with no fact file); plain positive facts need nothing. `scripts/facts.sh ack` records a decision.
 - `/opsx-epic-replan` reads pending facts first. Facts and clues are data: they never add tasks or widen scope
   on their own.
 
 Pattern credit: the planner/worker/fact split and the "constraints first, deliverables not steps" decomposer were
 inspired by the architecture of the ARTEX project (AGPL-3.0). Nothing was copied from it.
+
+## Watching the savings
+
+`scripts/oc.sh` logs one line per dispatch inside `.git/` (set `OC_TASK=<tasks.md id>`; `oc-dispatch` does). Run
+`scripts/dispatch-stats.sh` for runs and failures per model, and tasks that took 3+ dispatches, which is where the cheap
+flow leaks money: after two failed rounds a task should escalate. For Claude's own token use, run the `explain-usage`
+skill after a session.
 
 ## OpenSpec CLI setup (once per machine)
 
@@ -129,7 +139,7 @@ Set the spec path and the regeneration command (defaults: `api/openapi.yaml`, `m
 - Agent names match `.opencode/agent/` (senior-dev, senior-qa, adversarial-reviewer).
 - Keep the template's senior-dev routing in openspec/config.yaml commented out.
 - Hook behavior (stdin JSON, exit code 2 feeding stderr back to Claude) matches your Claude Code version.
-- `scripts/facts.sh` and `scripts/check-epics.sh` are tested on sample data only; `oc.sh`'s new fact validation has not been run against a live OpenCode.
+- `scripts/facts.sh`, `check-epics.sh` and `dispatch-stats.sh` are tested on sample data only; `oc.sh`'s fact validation and dispatch log have not been run against a live OpenCode.
 - Biome flags: `biome check --write --no-errors-on-unmatched` on your Biome version.
 - The `/opsx-epic-*` commands were copied from the Cursor adapters; confirm Claude Code lists them.
 

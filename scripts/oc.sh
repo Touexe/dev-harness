@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Dispatch one task to an OpenCode agent and print a short result.
-# usage: scripts/oc.sh <agent> "<task prompt>" [provider/model]
+# usage: [OC_TASK=<tasks.md id>] scripts/oc.sh <agent> "<task prompt>" [provider/model]
 #
 # Model resolution: arg 3 > per-agent env var > the agent's own configured model.
 #   OC_DEV_MODEL     for senior-dev
@@ -51,6 +51,14 @@ FACTLOG=$(mktemp /tmp/oc-facts-XXXXXX.log)
 FACTFILES=$(printf '%s\n' "$CHANGED" | grep -E '/facts/[^/]+\.json$' || true)
 if [ -n "$FACTFILES" ] && [ -x "$(dirname "$0")/facts.sh" ]; then
   echo "$FACTFILES" | xargs -d '\n' "$(dirname "$0")/facts.sh" validate > "$FACTLOG" 2>&1 || FACTSTATUS=$?
+fi
+
+# One line per dispatch for scripts/dispatch-stats.sh. Kept inside .git so it never dirties the tree
+# (a dirty tree makes the next dispatch refuse). OC_TASK is the tasks.md id, e.g. 1.2.
+GITDIR=$(git rev-parse --git-dir 2>/dev/null || true)
+if [ -n "$GITDIR" ]; then
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "${OC_TASK:--}" "$AGENT" "${MODEL:-default}" \
+    "$CODE" "$FIXSTATUS" "$FACTSTATUS" >> "$GITDIR/harness-dispatch.log" 2>/dev/null || true
 fi
 
 echo "exit=$CODE agent=$AGENT model=${MODEL:-default} log=$LOG"

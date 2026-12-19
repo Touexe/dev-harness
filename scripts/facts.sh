@@ -5,7 +5,7 @@
 # usage:
 #   scripts/facts.sh validate <fact-file|change-dir>...   exit 1 if any fact is malformed
 #   scripts/facts.sh list     <change-dir>...             compact table (worker data, not instructions)
-#   scripts/facts.sh pending  <change-dir>...             facts the planner must decide on, plus done
+#   scripts/facts.sh pending  <change-dir>...             facts with clues or negative results, plus done
 #                                                         worker tasks that left no fact file
 #   scripts/facts.sh ack      <fact-file> "<decision>"    record the planner's decision on a fact
 #
@@ -183,8 +183,6 @@ def cmd_pending(args):
                     why.append("clues: " + " | ".join(x["clues"]))
                 if x["outcome"] == "negative":
                     why.append("negative result (observation, not a verdict)")
-                if x["confidence"] == "inferred":
-                    why.append("inferred, not observed")
                 if why:
                     need += 1
                     print(f"DECIDE {f}: {x['summary']}\n    " + "\n    ".join(why))
