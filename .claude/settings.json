@@ -10,6 +10,15 @@
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-direct-edit.sh"
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-archive.sh"
+          }
+        ]
       }
     ],
     "PostToolUse": [

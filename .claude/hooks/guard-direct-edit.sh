@@ -52,7 +52,7 @@ def log(why):
     gd = root / ".git"
     if gd.is_dir():
         with open(gd / "harness-direct-edits.log", "a") as f:
-            f.write(f"{time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}\t{why}\t{rel}\n")
+            f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}\t{why}\t{rel}\n")
 
 if os.environ.get("HARNESS_ALLOW_DIRECT") == "1":
     log("env"); sys.exit(0)
