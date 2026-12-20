@@ -376,5 +376,6 @@ apply:
     - A pending task with no Agent line: ask which agent it needs; do not guess.
     - A small fix outside any task: ask the user before using the marker.
 
-    Before archive run scripts/facts.sh pending and security-reviewer once.
+    Before archive run scripts/facts.sh pending and security-reviewer once. Then hand the
+    archive to the closeout-clerk subagent; do not archive in this session.
     Pause if you hit blockers or need clarification.

@@ -21,6 +21,7 @@ Append this section to AGENTS.md (CLAUDE.md should be a symlink to AGENTS.md).
   Do not mark tasks done on a FAIL.
 - After two failed fix rounds on one task, take it over on Sonnet (or Opus if it is architectural).
 - Run `security-reviewer` once before archive.
+- Archive, epic-sync and epic-status run through the `closeout-clerk` subagent (Haiku), never in the main session. If it stops on an error, handle that error yourself; do not rerun the whole step in the main session.
 - Skip the full flow for small fixes (roughly under one session): edit directly, run tests, commit.
 - Do not route Claude models through OpenCode. Claude work stays in Claude Code.
 - Apply is enforced, not just advised: `.claude/hooks/guard-direct-edit.sh` blocks the main session from editing code files.
