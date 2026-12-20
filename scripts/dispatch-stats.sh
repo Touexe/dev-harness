@@ -12,9 +12,11 @@ if [ -z "$LOG" ]; then
   GITDIR=$(git rev-parse --git-dir 2>/dev/null) || { echo "dispatch-stats: not a git repo and no log given" >&2; exit 2; }
   LOG="$GITDIR/harness-dispatch.log"
 fi
-[ -s "$LOG" ] || { echo "dispatch-stats: no dispatches logged yet ($LOG)"; exit 0; }
+DIRECT="$(dirname "$LOG")/harness-direct-edits.log"
+[ -s "$LOG" ] || { echo "dispatch-stats: no dispatches logged yet ($LOG)"; [ -s "$DIRECT" ] && echo "direct edits by the main session: $(wc -l < "$DIRECT")"; exit 0; }
 
-exec python3 -I - "$LOG" <<'PY'
+DIRECT_COUNT=0; [ -s "$DIRECT" ] && DIRECT_COUNT=$(wc -l < "$DIRECT")
+exec python3 -I - "$LOG" "$DIRECT_COUNT" <<'PY'
 import sys
 from collections import defaultdict
 
@@ -41,6 +43,8 @@ print(f"{'agent':22} {'model':28} runs clean exit!=0 lint facts")
 for (agent, model), (r, c, e, l, f) in sorted(by_agent.items()):
     print(f"{agent:22} {model:28} {r:4} {c:5} {e:7} {l:4} {f:5}")
 print(f"\ndispatches: {len(rows)}   clean: {sum(a[1] for a in by_agent.values())}")
+direct = int(sys.argv[2])
+print(f"direct edits by the main session (guard bypasses): {direct}" + ("   <- each one is Claude tokens spent on code" if direct else ""))
 leaks = sorted(((n, t) for t, n in by_task.items() if n >= 3), reverse=True)
 if leaks:
     print("\ntasks with 3+ dispatches (should have escalated to Sonnet after two failed rounds):")
