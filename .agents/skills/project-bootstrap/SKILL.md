@@ -79,7 +79,7 @@ Claude's tokens are the expensive ones, so Claude writes only what needs its jud
 | `.harness/stack.json` | run `<harness clone>/scripts/stack.sh init <backend part> [<frontend part>]` from the project root. It also copies part-specific helper files (for example `scripts/export_openapi.py`) and prints the part's recommendations; relay them briefly, do not enforce them. Do not hand-write the file. |
 | `api/openapi.yaml` | optional: only if the project defines its API with OpenAPI, copy `templates/openapi.yaml` and set only the title. No invented endpoints. Skip for other API styles. |
 | `.opencode/agent/*.md` | `templates/opencode-agents/`. Leave `model:` unset; models come from OC_* env vars. |
-| `docs/facts.md`, `docs/fact.example.json`, `scripts/{facts,check-epics,dispatch-stats,fix,gate,check-generated,oc}.sh`, `.claude/hooks/{fmt,guard-direct-edit}.sh`, `.claude/agents/claude-implementer.md` | harness copies. Do not edit them. |
+| `docs/facts.md`, `docs/fact.example.json`, `scripts/{facts,check-epics,dispatch-stats,fix,gate,check-generated,oc}.sh`, `.claude/hooks/{fmt,guard-direct-edit,guard-archive}.sh`, `.claude/agents/{claude-implementer,closeout-clerk}.md` | harness copies. Do not edit them. |
 | `docs/ARCHITECTURE.md`, `DESIGN.md`, `DOMAIN.md`, `SECURITY.md`, `TESTING.md` | `templates/`. Empty stubs. Do not fill them now. |
 
 **Deferred:** a stub doc is filled when the first epic that needs it starts (for example DOMAIN.md and ARCHITECTURE.md

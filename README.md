@@ -109,6 +109,11 @@ tricky wiring) go to the `claude-implementer` subagent on Sonnet. Three things b
 - **Deliberate bypass:** a fresh `.harness/allow-direct` marker (one line saying why; ignored after 60 minutes) or
   `HARNESS_ALLOW_DIRECT=1`. Every use is logged in `.git/harness-direct-edits.log`, and `scripts/dispatch-stats.sh`
   shows the count.
+- **Close-out:** archive, epic-sync and epic-status go to the `closeout-clerk` subagent on Haiku. It refuses to archive
+  while tasks are unchecked or facts are pending, lets the OpenSpec CLI merge the specs, and stops on any error.
+  `.claude/hooks/guard-archive.sh` (PreToolUse on Bash) blocks `openspec archive` in the main session; the clerk writes a
+  15-minute `.harness/allow-archive` marker around its own call, and `HARNESS_ALLOW_ARCHIVE=1` is the logged exception.
+  Same limits as the edit guard: it catches habit, not a determined workaround.
 - **Default model:** `.claude/settings.json` sets `"model": "sonnet"`, so a fresh session does not start on Opus.
   Switch to Opus deliberately for the PRD, epic split and architecture decisions.
 
