@@ -21,6 +21,7 @@ This repo is laid out exactly like a project root, so you can copy pieces straig
       agents/                          oc-dispatch, spec-reviewer, security-reviewer, test-runner, code-searcher
       commands/opsx-epic-*.md          /opsx-epic-propose, -next, -status, -sync, -replan
       commands/bootstrap.md            /bootstrap: generate PRD.md and supporting docs
+      hooks/guard-direct-edit.sh       blocks the main session from editing code files (PreToolUse)
       skills/                          symlinks to .agents/skills/* so Claude Code finds them
       hooks/fmt.sh + settings.json     PostToolUse hook: format and safe-fix the edited file
     scripts/
@@ -95,6 +96,24 @@ for anything the planner should look at. Negative results must say what was and 
 Pattern credit: the planner/worker/fact split and the "constraints first, deliverables not steps" decomposer were
 inspired by the architecture of the ARTEX project (AGPL-3.0). Nothing was copied from it.
 
+## Keeping apply cheap (enforced)
+
+`/opsx-apply` is driven by the schema's apply instruction, which makes the main session an orchestrator: `senior-dev` and
+`senior-qa` tasks go to cheap OpenCode models through `oc-dispatch`, and `Agent: claude` tasks (interfaces, types,
+tricky wiring) go to the `claude-implementer` subagent on Sonnet. Three things back that up:
+
+- **Guard hook** (`.claude/hooks/guard-direct-edit.sh`, PreToolUse on Edit and Write): refuses direct edits to code files
+  from the main session. Docs, `openspec/`, `adr/`, `.harness/`, `.claude/` and `.agents/` are always allowed. Override per
+  project with `.harness/guard.json` (`block_ext`, `allow_dirs`). It is a guard against habit, not a security boundary:
+  Bash can still write files.
+- **Deliberate bypass:** a fresh `.harness/allow-direct` marker (one line saying why; ignored after 60 minutes) or
+  `HARNESS_ALLOW_DIRECT=1`. Every use is logged in `.git/harness-direct-edits.log`, and `scripts/dispatch-stats.sh`
+  shows the count.
+- **Default model:** `.claude/settings.json` sets `"model": "sonnet"`, so a fresh session does not start on Opus.
+  Switch to Opus deliberately for the PRD, epic split and architecture decisions.
+
+When maintaining dev-harness itself, the guard blocks its `.py` helper files too: use the marker or the env var.
+
 ## Watching the savings
 
 `scripts/oc.sh` logs one line per dispatch inside `.git/` (set `OC_TASK=<tasks.md id>`; `oc-dispatch` does). Run
@@ -156,6 +175,7 @@ command>"`. Add your own stack by copying the closest part (see `stacks/README.m
 - Agent names match `.opencode/agent/` (senior-dev, senior-qa, adversarial-reviewer).
 - Keep the template's senior-dev routing in openspec/config.yaml commented out.
 - Hook behavior (stdin JSON, exit code 2 feeding stderr back to Claude) matches your Claude Code version.
+- The guard hook was tested with simulated hook input (block, allow, marker, stale marker, env bypass, overrides); not yet inside a live Claude Code session, and whether `"model": "sonnet"` in project settings applies on your Claude Code version is unverified.
 - `stack.sh`, `fix.sh` and `gate.sh` were tested on a scratch FastAPI project (ruff, pytest, mypy, generated-code check) and a Go + TanStack profile composition only; the Go and Biome commands themselves were not run.
 - `scripts/facts.sh`, `check-epics.sh` and `dispatch-stats.sh` are tested on sample data only; `oc.sh`'s fact validation and dispatch log have not been run against a live OpenCode.
 - The `/opsx-epic-*` commands were copied from the Cursor adapters; confirm Claude Code lists them.

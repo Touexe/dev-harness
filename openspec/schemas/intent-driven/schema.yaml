@@ -355,5 +355,26 @@ apply:
     - tasks
   tracks: tasks.md
   instruction: |
-    Read context files, work through pending tasks, mark complete as you go.
+    Read context files, then work through pending tasks in dependency order. You are
+    the orchestrator: do not write product code in this session. For each pending
+    task read its Agent line and act on it:
+
+    - senior-dev or senior-qa: commit first (a dirty tree makes dispatch refuse),
+      then dispatch through the oc-dispatch subagent with OC_TASK=<task id>. Give it
+      the change folder path, the task's Spec, Files, Context and Done when lines,
+      the PRD's operating constraints (if PRD.md has them), and the fact file path
+      openspec/changes/<name>/facts/<task id>.json. Afterwards run test-runner
+      (scripts/gate.sh), then dispatch adversarial-reviewer on the diff as a
+      first-pass review. Call spec-reviewer only when that review reports findings
+      or the task is security-sensitive or architectural.
+    - claude: write .harness/allow-direct (one line saying why), dispatch the
+      claude-implementer subagent (Sonnet) with the same inputs, then delete the
+      marker. Do not implement it yourself.
+    - Mark a task complete only when its checks pass and its fact file validates
+      (scripts/facts.sh validate). After two failed rounds on one task, take it over
+      with claude-implementer instead of dispatching again.
+    - A pending task with no Agent line: ask which agent it needs; do not guess.
+    - A small fix outside any task: ask the user before using the marker.
+
+    Before archive run scripts/facts.sh pending and security-reviewer once.
     Pause if you hit blockers or need clarification.

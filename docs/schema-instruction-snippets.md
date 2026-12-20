@@ -51,3 +51,10 @@ Always-on conventions for implementers (keep under 20 lines):
 - <your frontend conventions>
 - Do not run formatters or linters; the harness does.
 ```
+
+## apply instruction (keeps the main session from implementing)
+
+Replaces the stock apply instruction in schema.yaml (already applied here). The orchestrating session dispatches
+`senior-dev` and `senior-qa` tasks to cheap OpenCode models, runs `claude` tasks through the Sonnet
+`claude-implementer` subagent, and is backed by `.claude/hooks/guard-direct-edit.sh`, which blocks direct edits to
+code files. See the apply block in `openspec/schemas/intent-driven/schema.yaml` for the full text.

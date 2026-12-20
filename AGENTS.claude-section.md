@@ -23,6 +23,11 @@ Append this section to AGENTS.md (CLAUDE.md should be a symlink to AGENTS.md).
 - Run `security-reviewer` once before archive.
 - Skip the full flow for small fixes (roughly under one session): edit directly, run tests, commit.
 - Do not route Claude models through OpenCode. Claude work stays in Claude Code.
+- Apply is enforced, not just advised: `.claude/hooks/guard-direct-edit.sh` blocks the main session from editing code files.
+  `Agent: claude` tasks run through the `claude-implementer` subagent (Sonnet) after writing `.harness/allow-direct`
+  (delete it afterwards). Never use the marker or `HARNESS_ALLOW_DIRECT=1` for a planned senior-dev or senior-qa task.
+- The project default model is Sonnet (`.claude/settings.json`). Switch to Opus only for the PRD, the epic split and
+  architectural or security decisions.
 
 ## Changing the vision
 
