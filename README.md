@@ -25,12 +25,15 @@ This repo is laid out exactly like a project root, so you can copy pieces straig
       hooks/fmt.sh + settings.json     PostToolUse hook: format and safe-fix the edited file
     scripts/
       oc.sh                            dispatch a task to an OpenCode agent, then run fix.sh on what it changed
-      fix.sh                           biome (safe fixes) + gofmt/goimports on given files
-      check-contract.sh                fails if generated API code is stale vs the OpenAPI spec
+      fix.sh                           run the stack's formatters and safe lint fixes on given files
+      check-generated.sh               fails if regenerating checked-in generated files changes them (any stack)
+      gate.sh                          run the stack's build, typecheck, test and other gate checks; print only failures
+      stack.sh                         compose .harness/stack.json from stacks/ parts (list, init, show)
       facts.sh                         validate, list, review and ack worker fact files
       dispatch-stats.sh                per-model and per-task dispatch stats from the .git log
       check-epics.sh                   validate the epic breakdown in PRD.md (bootstrap's strict gate)
-    lefthook.yml                       pre-commit (biome, gofmt) and pre-push (go vet/test, tsc, contract)
+    stacks/                            stack parts: backend-go, backend-fastapi, frontend-tanstack (add your own)
+    lefthook.yml                       pre-commit (fix.sh --check) and pre-push (gate.sh), driven by the stack profile
     AGENTS.claude-section.md           routing rules to append to your AGENTS.md
     docs/                              facts.md (worker fact protocol), fact.example.json, schema snippets (already applied here),
                                        and the epic schema's original README
@@ -116,6 +119,7 @@ From the target repo root, with this repo cloned next to it:
     cp -a ../dev-harness/openspec ../dev-harness/.agents ../dev-harness/.claude .
     mkdir -p scripts && cp ../dev-harness/scripts/*.sh scripts/ && chmod +x scripts/*.sh .claude/hooks/fmt.sh
     cp ../dev-harness/lefthook.yml .
+    ../dev-harness/scripts/stack.sh init backend-fastapi frontend-tanstack   # pick your parts: stack.sh list
     mkdir -p docs && cp ../dev-harness/docs/facts.md ../dev-harness/docs/fact.example.json docs/
     cat ../dev-harness/AGENTS.claude-section.md >> AGENTS.md
     ln -sf AGENTS.md CLAUDE.md          # skip if CLAUDE.md already exists
@@ -123,7 +127,9 @@ From the target repo root, with this repo cloned next to it:
 
 `cp -a` keeps the symlinks in `.claude/skills/`. If the target already has `openspec/config.yaml`,
 `.claude/settings.json` or `.agents/`, merge instead of overwriting (keep your config.yaml; merge the `hooks` block).
-Requires `jq` or `python3` for the hook. Biome is found at `node_modules/.bin/biome` or on PATH.
+Requires `python3` for the scripts. Do not copy `stacks/` into the project: `stack.sh` reads it from the dev-harness clone
+(or `HARNESS_HOME`). Formatter and test tools are found in `node_modules/.bin`, `.venv/bin` or on PATH, and a tool that is
+not installed is skipped with a note.
 
 ## Configure models
 
@@ -135,12 +141,14 @@ Put your real OpenCode model ids in your shell profile (check `opencode models`)
 
 Or set `model:` per agent in `.opencode/agent/*.md` and leave the variables unset.
 
-## API contract check (Go + TanStack)
+## Choosing your stack (.harness/stack.json)
 
-Set the spec path and the regeneration command (defaults: `api/openapi.yaml`, `make generate`):
-
-    export OPENAPI_SPEC=api/openapi.yaml
-    export GEN_CMD="oapi-codegen -config api/oapi.yaml api/openapi.yaml && npx openapi-typescript api/openapi.yaml -o web/src/api/schema.d.ts"
+Nothing in the scripts is tied to a language or an API style. `scripts/stack.sh init <backend part> [<frontend part>]`
+writes the project's `.harness/stack.json` (formatters, gate checks, commands), and `fix.sh`, `gate.sh`, the git hooks and
+`test-runner` read it. Included parts are starting points: `backend-go`, `backend-fastapi`, `frontend-tanstack`.
+They carry recommendations (for example "write the interface first, generate stubs, never hand-edit them") that you can
+take or delete. If your project checks in generated files, add a gate entry using `scripts/check-generated.sh "<regenerate
+command>"`. Add your own stack by copying the closest part (see `stacks/README.md`).
 
 ## Check before first use (untested against live tools)
 
@@ -148,8 +156,8 @@ Set the spec path and the regeneration command (defaults: `api/openapi.yaml`, `m
 - Agent names match `.opencode/agent/` (senior-dev, senior-qa, adversarial-reviewer).
 - Keep the template's senior-dev routing in openspec/config.yaml commented out.
 - Hook behavior (stdin JSON, exit code 2 feeding stderr back to Claude) matches your Claude Code version.
+- `stack.sh`, `fix.sh` and `gate.sh` were tested on a scratch FastAPI project (ruff, pytest, mypy, generated-code check) and a Go + TanStack profile composition only; the Go and Biome commands themselves were not run.
 - `scripts/facts.sh`, `check-epics.sh` and `dispatch-stats.sh` are tested on sample data only; `oc.sh`'s fact validation and dispatch log have not been run against a live OpenCode.
-- Biome flags: `biome check --write --no-errors-on-unmatched` on your Biome version.
 - The `/opsx-epic-*` commands were copied from the Cursor adapters; confirm Claude Code lists them.
 
 ## Smoke test

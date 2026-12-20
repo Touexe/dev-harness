@@ -207,9 +207,10 @@ artifacts:
       spacing, component patterns) so later steps do not re-decide it.
 
       - For changes that cross the frontend/backend boundary, define the API
-      contract here (spec path, endpoints, request and response shapes, error
-      shape). Server stubs and client types are generated from it and are
-      never hand-written.
+      contract here (endpoints, request and response shapes, error shape) in
+      whatever form the project uses, such as an API spec or typed schemas.
+      Generated files (stubs, exported specs, client types) are never
+      hand-written.
 
 
       Good design docs explain the "why" behind technical decisions.

@@ -6,7 +6,7 @@ Read by `test-runner`, `spec-reviewer` and `task-breakdown`.
 
 | Layer | Tool | Where | Written by |
 |---|---|---|---|
-| Unit (Go) | `go test` | next to code | senior-dev (TDD) |
+| Unit (backend) | {{go test / pytest}} | next to code | senior-dev (TDD) |
 | Unit (frontend) | {{vitest}} | next to code | senior-dev (TDD) |
 | API / integration | {{}} | {{}} | senior-qa |
 | Acceptance (Gherkin scenarios) | {{}} | {{}} | senior-qa |
@@ -16,12 +16,8 @@ Every Gherkin scenario in a change's specs maps to at least one test. Name tests
 
 ## Gate commands (what `test-runner` runs)
 
-1. {{go build ./...}}
-2. {{go vet ./...}}
-3. {{go test ./...}}
-4. {{npx tsc --noEmit}}
-5. `scripts/check-contract.sh`
-6. {{frontend tests}}
+Run `scripts/gate.sh`. It runs the gate list from `.harness/stack.json` (build, typecheck, tests, generated-code freshness),
+skips what does not apply yet, and prints only failures. Add project-specific checks to that file's `gate` list.
 
 ## Definition of done: task
 

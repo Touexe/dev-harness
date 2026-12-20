@@ -24,15 +24,17 @@ Unknowns are marked `TODO(question)`. Resolve them before proposing the epic the
 The stack table is the **initial intent**. Once E01 is archived, the ADRs in `adr/` are the record of technical
 decisions (follow the Supersedes links); if the two disagree, the ADRs win and this table should be updated.
 
+Stack profile (parts from `scripts/stack.sh list`, or custom): {{backend-fastapi + frontend-tanstack}}
+
 | Area | Choice | Notes |
 |---|---|---|
-| Backend | Go | {{framework, router}} |
-| Frontend | TanStack ({{Start / Router + Query}}) | {{UI kit}} |
-| API | OpenAPI, contract-first | spec owned by the strong model; stubs and client types generated |
+| Backend | {{language, framework}} | {{router, ORM}} |
+| Frontend | {{framework, or none}} | {{UI kit}} |
+| API | {{REST / GraphQL / RPC / none}} | {{how it is defined, for example an OpenAPI spec or typed schemas}} |
 | Data | {{datastore}} | {{migrations tool}} |
 | Auth | {{approach}} | |
 | Hosting | {{where}} | |
-| Tooling | Biome, gofmt/goimports, lefthook | run by harness, not by agents |
+| Tooling | {{formatters and linters}} | run by the harness (`scripts/fix.sh`), not by agents |
 
 Constraints: {{compliance, data residency, offline, local-only models, team size, deadline}}
 
@@ -60,7 +62,7 @@ Status is `planned`, `active`, `done`, `cut` or `deferred`. A `cut` or `deferred
 Stories below are one-line candidates; `/opsx-epic-propose` writes the real ones.
 
 ### E01 Foundation
-- **Outcome:** repo, tooling, CI, contract pipeline and auth skeleton are in place so any later epic can start.
+- **Outcome:** repo, tooling, CI, code-generation pipeline (if any) and auth skeleton are in place so any later epic can start.
 - **In scope:** {{}}
 - **Out of scope:** {{}}
 - **Depends on:** none
@@ -113,6 +115,6 @@ Epics refer to these instead of repeating them.
 ## 8. Related docs
 
 - docs/ARCHITECTURE.md, docs/DESIGN.md, docs/DOMAIN.md, docs/SECURITY.md, docs/TESTING.md
-- api/openapi.yaml
+- the API definition, if the project has one (path in docs/ARCHITECTURE.md)
 - adr/ (durable technical decisions, immutable; changed only by a superseding ADR)
 - AGENTS.md (how agents work in this repo)

@@ -1,27 +1,15 @@
 # Safety net for every tool: Claude, OpenCode, humans.
-# Install: `npx lefthook install` (or `lefthook install`). Adjust commands to your layout.
+# Install: `npx lefthook install` (or `lefthook install`).
+# What runs is defined by the stack profile, .harness/stack.json (create it with scripts/stack.sh init).
 
 pre-commit:
-  parallel: true
   commands:
-    biome:
-      glob: "*.{js,jsx,ts,tsx,mjs,cjs,json,jsonc,css}"
-      run: npx --no-install biome check {staged_files}
-    gofmt:
-      glob: "*.go"
-      run: test -z "$(gofmt -l {staged_files})"
+    fix-check:
+      # Checks only; never rewrites files. Tools or globs the profile does not cover are skipped.
+      run: scripts/fix.sh --check {staged_files}
 
 # Slower checks live here, not in pre-commit, so dispatch-then-commit stays fast.
 pre-push:
   commands:
-    go-vet:
-      glob: "*.go"
-      run: go vet ./...
-    go-test:
-      glob: "*.go"
-      run: go test ./...
-    typecheck:
-      glob: "*.{ts,tsx}"
-      run: npx --no-install tsc --noEmit
-    contract:
-      run: scripts/check-contract.sh
+    gate:
+      run: scripts/gate.sh

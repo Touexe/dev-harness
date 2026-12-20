@@ -1,0 +1,47 @@
+{
+  "name": "frontend-tanstack",
+  "kind": "frontend",
+  "fix": [
+    {
+      "glob": [
+        "*.ts",
+        "*.tsx",
+        "*.js",
+        "*.jsx",
+        "*.mjs",
+        "*.cjs",
+        "*.json",
+        "*.jsonc",
+        "*.css"
+      ],
+      "fix": "biome check --write --no-errors-on-unmatched {files}",
+      "check": "biome check --no-errors-on-unmatched {files}"
+    }
+  ],
+  "gate": [
+    {
+      "name": "tsc",
+      "cmd": "npx --no-install tsc --noEmit",
+      "when": [
+        "tsconfig.json",
+        "web/tsconfig.json"
+      ]
+    },
+    {
+      "name": "frontend tests",
+      "cmd": "npm test --if-present --silent",
+      "when": [
+        "package.json",
+        "web/package.json"
+      ]
+    }
+  ],
+  "commands": {
+    "typecheck": "npx --no-install tsc --noEmit",
+    "test": "npm test",
+    "run": "npm run dev"
+  },
+  "recommended": [
+    "If you generate client types from an API spec, add a gate entry such as scripts/check-generated.sh \"npx openapi-typescript <spec> -o <out>\" so stale types fail the gate."
+  ]
+}
