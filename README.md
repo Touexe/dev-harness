@@ -119,6 +119,10 @@ tricky wiring) go to the `claude-implementer` subagent on Sonnet. Three things b
 
 When maintaining dev-harness itself, the guard blocks its `.py` helper files too: use the marker or the env var.
 
+## Lint fix rounds
+
+If a worker leaves lint errors the harness cannot auto-fix, the commit hook refuses the commit and the clean-tree rule used to refuse the next dispatch, so only a manual marker got you out. Now `scripts/oc.sh` records the run's files in `.git/harness-pending-fix`. A dispatch for the same task id is allowed on that dirty tree as long as every dirty file is on the list (an unrelated change still refuses). Apply sends a lint-only fix round with just the lint output and skips review for it.
+
 ## Lean tests and review
 
 Agent-written tests and extra review rounds cost time, and the evidence that more of them improves results is thin (one study
