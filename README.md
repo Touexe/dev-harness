@@ -33,6 +33,8 @@ This repo is laid out exactly like a project root, so you can copy pieces straig
       facts.sh                         validate, list, review and ack worker fact files
       dispatch-stats.sh                per-model and per-task dispatch stats from the .git log
       check-epics.sh                   validate the epic breakdown in PRD.md (bootstrap's strict gate)
+      plan-check.sh                    check tasks.md (and design tier/assumptions) before apply
+      scope-check.sh                   check a worker's diff against its task's Files line (run by oc.sh)
     stacks/                            stack parts: backend-go, backend-fastapi, frontend-tanstack (add your own)
     lefthook.yml                       pre-commit (fix.sh --check) and pre-push (gate.sh), driven by the stack profile
     AGENTS.claude-section.md           routing rules to append to your AGENTS.md
@@ -123,6 +125,36 @@ When maintaining dev-harness itself, the guard blocks its `.py` helper files too
 
 Most rework in a real run came from planning gaps found during apply, not from the code: a design the locked signature could not support, a missing error-case scenario, fixture strings left to the implementer, and `Done when` commands that could not run. `scripts/plan-check.sh <change-dir>` catches the mechanical ones for free before any dispatch (missing task fields, unknown `Depends on`, scenario names not in the specs, a command whose program or package script does not exist, `--strict` that already fails, wording that hands a decision to the implementer). `/opsx-apply` runs it first, and the tasks instruction asks for the signature and fixture checks by reading.
 
+## Design tiers, assumptions and scope (from specwright and EGM)
+
+Three cheap checks that move work off Claude, adapted from the community schemas
+[specwright](https://github.com/sh1ny/specwright) (MIT) and
+[openspec-schema-egm](https://github.com/lutfi-zain/openspec-schema-egm):
+
+- **Tier.** The design starts with a triage of six triggers checked against the code: new components, state,
+  concurrency, boundaries (stored formats, migrations, public interfaces, new dependencies), unbounded volume, risk.
+  No trigger means `TIER: LIGHT`: a few lines of design, normally no ADR and no `Agent: claude` tasks, and `oc.sh` uses
+  `OC_DEV_MODEL_LIGHT` / `OC_REVIEW_MODEL_LIGHT` when set (the cheaper model writes, the other one reviews). Any trigger, `Risk: high`, or a missing line means FULL.
+- **Assumptions.** Claims about existing code cite `path:line`. Claude reads only what a decision rests on; anything
+  unchecked becomes `A1, A2, ...` in `## Assumptions` with the command that settles it, and a `Verify A<n>:` task
+  (read-only, `Files: none`) has a cheap worker check it before the tasks that depend on it. A disproved assumption
+  stops those tasks until the design is amended. `plan-check.sh` errors on an assumption with dependents and no
+  verify task.
+- **Scope.** With `OC_CHANGE` and `OC_TASK` set, `oc.sh` runs `scripts/scope-check.sh` after the worker: every changed
+  file must be on the task's `Files:` line (backticked paths, `dir/` prefixes or globs), apart from the task's own fact
+  file and globs in `.harness/scope.json` `{"allow": [...]}`. Out-of-scope files give exit 5 and are listed; nothing is
+  reverted automatically. Editing `tasks.md` or another task's fact file counts as out of scope.
+  `dispatch-stats.sh` shows a `scope` column per model.
+
+## Testing the harness
+
+- `bash tests/harness/run.sh`: tests for `scope-check.sh`, `plan-check.sh`, `oc.sh` (model choice per tier, the
+  reviewer guard, exit codes 3/4/5/6, the log line) and `dispatch-stats.sh`. Each test runs in a throwaway git repo
+  with a fake `opencode`, so no model is called. Runs in the lefthook pre-push hook of this repo only.
+- `bash tests/harness/live-smoke.sh`: three real dispatches (LIGHT senior-dev, LIGHT review, FULL senior-dev) in a
+  throwaway repo, using your `OC_*` models. Harness errors fail it; a worker leaving its Files line is a warning.
+  Costs a few cheap-model calls; run it after changing `oc.sh`, the agent files or your model ids.
+
 ## Lint fix rounds
 
 If a worker leaves lint errors the harness cannot auto-fix, the commit hook refuses the commit and the clean-tree rule used to refuse the next dispatch, so only a manual marker got you out. Now `scripts/oc.sh` records the run's files in `.git/harness-pending-fix`. A dispatch for the same task id is allowed on that dirty tree as long as every dirty file is on the list (an unrelated change still refuses). Apply sends a lint-only fix round with just the lint output and skips review for it.
@@ -182,9 +214,28 @@ not installed is skipped with a note.
 
 Put your real OpenCode model ids in your shell profile (check `opencode models`):
 
-    export OC_DEV_MODEL="<provider>/<glm-flash-id>"
-    export OC_QA_MODEL="<provider>/<deepseek-flash-id>"
-    export OC_REVIEW_MODEL="<provider>/<deepseek-flash-id>"
+    export OC_DEV_MODEL="opencode-go/glm-5.3-flash"
+    export OC_QA_MODEL="opencode-go/deepseek-v4.1-flash"
+    export OC_REVIEW_MODEL="opencode-go/deepseek-v4.1-flash"
+    # TIER: LIGHT changes: swap author and reviewer so the cheaper model writes the code
+    export OC_DEV_MODEL_LIGHT="opencode-go/deepseek-v4.1-flash"
+    export OC_REVIEW_MODEL_LIGHT="opencode-go/glm-5.3-flash"
+
+On Windows, set them once as user environment variables so every program (terminal, Claude desktop app, Git Bash)
+sees them, then restart Claude Code:
+
+    $m = @{
+      OC_DEV_MODEL          = 'opencode-go/glm-5.3-flash'
+      OC_QA_MODEL           = 'opencode-go/deepseek-v4.1-flash'
+      OC_REVIEW_MODEL       = 'opencode-go/deepseek-v4.1-flash'
+      OC_DEV_MODEL_LIGHT    = 'opencode-go/deepseek-v4.1-flash'
+      OC_REVIEW_MODEL_LIGHT = 'opencode-go/glm-5.3-flash'
+    }
+    $m.GetEnumerator() | ForEach-Object { [Environment]::SetEnvironmentVariable($_.Key, $_.Value, 'User') }
+
+The reviewer must be a different model from the author. `oc.sh` refuses (exit 6) when the reviewer and the
+`senior-dev` model resolve to the same id for the change's tier, so set the two `_LIGHT` variables together.
+(`OC_QA_MODEL_LIGHT` also exists, but senior-qa runs only on `Risk: high` changes, which are always FULL.)
 
 Or set `model:` per agent in `.opencode/agent/*.md` and leave the variables unset.
 

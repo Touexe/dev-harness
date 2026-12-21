@@ -24,6 +24,7 @@ Merge tasks if: one is a trivial edit (rename, one-line change), or two always b
 
 ## Ordering
 1. Interfaces, types, schema, and shared contracts first (for work across a boundary such as frontend/backend: the interface definition, plus any generated stubs or client types). These are done by the strong model (Sonnet or Opus), not delegated.
+1a. Assumption checks: for each design.md `## Assumptions` entry with dependents, one `Verify A<n>: <claim>` task (Agent: senior-dev, Spec: `n/a (assumption A<n>)`, Files: none, Done when: the command from the entry, result recorded in the fact file). Every dependent task lists it under Depends on.
 2. Per behavior: one senior-dev task that writes the scenario tests and the implementation together. Use senior-qa only when the proposal says `Risk: high`, or for tests that span components.
 3. Wiring and integration last, as its own task.
 4. Mark dependencies explicitly ("depends on 1.2").
@@ -35,7 +36,7 @@ Every task in tasks.md uses this shape:
 - [ ] N.M <imperative title>
   Agent: senior-qa | senior-dev | claude (strong model)
   Spec: <path to feature file> scenarios: "<name>", "<name>"
-  Files: <exact paths to create or change>
+  Files: <every path to create or change, each in backticks; `dir/` allows all under it; `none` for read-only>
   Context: <2 to 5 bullets: interfaces or types it must use (with paths), plus the
            rules from design.md and constraint skills that apply to this task>
   Done when: <new scenario tests pass> and <1 to 3 existing tests covering the touched files still pass, found by grepping the file names; or "no existing tests cover these files">; no other files change
@@ -49,6 +50,8 @@ Every task in tasks.md uses this shape:
 - Mark tasks as `claude` (not delegated) when they are architectural, security-sensitive, or cross-cutting.
 - Do not exceed about 8 tasks per section. If more, the change is too big: propose splitting it into two changes.
 - Implementers do not run formatters or linters; the harness does. They run only the tests named in the task.
+- Files is enforced: after each run `scripts/scope-check.sh` flags any changed file not on the line, so list the test files, fixtures and regenerated files the task produces.
+- In a `TIER: LIGHT` change (cheapest worker), avoid `claude` tasks: needing a new contract or type means the design should be FULL.
 - Small fixes (about under one session) skip this entirely.
 
 ## Plan check before finishing

@@ -1,24 +1,48 @@
 #!/usr/bin/env bash
 # Dispatch one task to an OpenCode agent and print a short result.
-# usage: [OC_TASK=<tasks.md id>] scripts/oc.sh <agent> "<task prompt>" [provider/model]
+# usage: [OC_TASK=<tasks.md id>] [OC_CHANGE=openspec/changes/<name>] scripts/oc.sh <agent> "<task prompt>" [provider/model]
 #
-# Model resolution: arg 3 > per-agent env var > the agent's own configured model.
-#   OC_DEV_MODEL     for senior-dev
-#   OC_QA_MODEL      for senior-qa
-#   OC_REVIEW_MODEL  for adversarial-reviewer
+# Model resolution: arg 3 > tier env var (LIGHT changes only) > per-agent env var > the agent's own configured model.
+#   OC_DEV_MODEL     for senior-dev            OC_DEV_MODEL_LIGHT  for senior-dev on a TIER: LIGHT change
+#   OC_QA_MODEL      for senior-qa             OC_QA_MODEL_LIGHT   for senior-qa on a TIER: LIGHT change
+#   OC_REVIEW_MODEL  for adversarial-reviewer  OC_REVIEW_MODEL_LIGHT for adversarial-reviewer on a TIER: LIGHT change
+# The reviewer must differ from the senior-dev model of the same tier: if they resolve to the same model, exit 6.
+# Pass OC_CHANGE for per-task diff reviews so the reviewer is picked by the same tier as the author.
+# The tier is the `TIER: LIGHT | FULL` line in $OC_CHANGE/design.md. No line, or no OC_CHANGE, means FULL.
+#
+# With OC_CHANGE and OC_TASK set, every file the run changed is checked against the task's Files line
+# (scripts/scope-check.sh). Exit codes: the agent's own non-zero exit first, then 4 = invalid fact file,
+# 5 = files changed outside the task's Files line (nothing is reverted: the planner decides).
 # Check flags on your version: opencode run --help
 set -uo pipefail
 
 AGENT="${1:?usage: oc.sh <agent> \"<task>\" [model]}"
 TASK="${2:?missing task prompt}"
 MODEL="${3:-}"
+CHANGE_DIR="${OC_CHANGE:-}"
+CHANGE_DIR="${CHANGE_DIR%/}"
+
+TIER=FULL
+if [ -n "$CHANGE_DIR" ] && [ -f "$CHANGE_DIR/design.md" ] && grep -qE '^TIER:[[:space:]]*LIGHT[[:space:]]*$' "$CHANGE_DIR/design.md"; then
+  TIER=LIGHT
+fi
 
 if [ -z "$MODEL" ]; then
   case "$AGENT" in
-    senior-dev)           MODEL="${OC_DEV_MODEL:-}" ;;
-    senior-qa)            MODEL="${OC_QA_MODEL:-}" ;;
-    adversarial-reviewer) MODEL="${OC_REVIEW_MODEL:-}" ;;
+    senior-dev)           MODEL="${OC_DEV_MODEL:-}"; [ "$TIER" = LIGHT ] && MODEL="${OC_DEV_MODEL_LIGHT:-$MODEL}" ;;
+    senior-qa)            MODEL="${OC_QA_MODEL:-}";  [ "$TIER" = LIGHT ] && MODEL="${OC_QA_MODEL_LIGHT:-$MODEL}" ;;
+    adversarial-reviewer) MODEL="${OC_REVIEW_MODEL:-}"; [ "$TIER" = LIGHT ] && MODEL="${OC_REVIEW_MODEL_LIGHT:-$MODEL}" ;;
   esac
+  # The reviewer must be a different model from the one that wrote the diff. Swapping only one side on a LIGHT change
+  # (for example OC_DEV_MODEL_LIGHT without OC_REVIEW_MODEL_LIGHT) would make them the same.
+  if [ "$AGENT" = adversarial-reviewer ] && [ -n "$MODEL" ]; then
+    AUTHOR="${OC_DEV_MODEL:-}"; [ "$TIER" = LIGHT ] && AUTHOR="${OC_DEV_MODEL_LIGHT:-$AUTHOR}"
+    if [ "$MODEL" = "$AUTHOR" ]; then
+      VAR=OC_REVIEW_MODEL; [ "$TIER" = LIGHT ] && VAR=OC_REVIEW_MODEL_LIGHT
+      echo "exit=6 refused: reviewer model $MODEL is the senior-dev model for a $TIER change. Set $VAR to a different model (or pass one as arg 3)."
+      exit 6
+    fi
+  fi
 fi
 
 # Safety: require a clean tree so a bad run is one `git reset --hard` away.
@@ -67,6 +91,14 @@ if [ -n "$FACTFILES" ] && [ -x "$(dirname "$0")/facts.sh" ]; then
   echo "$FACTFILES" | xargs -d '\n' "$(dirname "$0")/facts.sh" validate > "$FACTLOG" 2>&1 || FACTSTATUS=$?
 fi
 
+# Scope: every file the run changed must be on the task's Files line. Reviews of drafts have no task and are skipped.
+SCOPESTATUS=0
+SCOPELOG=$(mktemp /tmp/oc-scope-XXXXXX.log)
+if [ -n "$CHANGE_DIR" ] && [ -n "${OC_TASK:-}" ] && [ "$AGENT" != "adversarial-reviewer" ] \
+   && [ -x "$(dirname "$0")/scope-check.sh" ]; then
+  "$(dirname "$0")/scope-check.sh" "$CHANGE_DIR" "$OC_TASK" > "$SCOPELOG" 2>&1 || SCOPESTATUS=$?
+fi
+
 # Remember a run that left lint problems, so the next dispatch for this task may be a fix round on a dirty tree.
 if [ -n "$PENDING" ]; then
   if [ "$FIXSTATUS" -ne 0 ]; then
@@ -79,14 +111,18 @@ fi
 # One line per dispatch for scripts/dispatch-stats.sh. Kept inside .git so it never dirties the tree
 # (a dirty tree makes the next dispatch refuse). OC_TASK is the tasks.md id, e.g. 1.2.
 if [ -n "$GITDIR" ]; then
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "${OC_TASK:--}" "$AGENT" "${MODEL:-default}" \
-    "$CODE" "$FIXSTATUS" "$FACTSTATUS" >> "$GITDIR/harness-dispatch.log" 2>/dev/null || true
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "${OC_TASK:--}" "$AGENT" "${MODEL:-default}" \
+    "$CODE" "$FIXSTATUS" "$FACTSTATUS" "$SCOPESTATUS" >> "$GITDIR/harness-dispatch.log" 2>/dev/null || true
 fi
 
-echo "exit=$CODE agent=$AGENT model=${MODEL:-default} log=$LOG"
+echo "exit=$CODE agent=$AGENT model=${MODEL:-default} tier=$TIER log=$LOG"
 if [ "$FACTSTATUS" -ne 0 ]; then
   echo "--- invalid fact file(s) ---"
   tail -n 15 "$FACTLOG"
+fi
+if [ "$SCOPESTATUS" -ne 0 ]; then
+  echo "--- files changed outside the task's Files line ---"
+  tail -n 20 "$SCOPELOG"
 fi
 if [ "$FIXSTATUS" -ne 0 ]; then
   echo "--- lint problems remaining (not auto-fixable) ---"
@@ -98,4 +134,5 @@ git status --short 2>/dev/null | head -n 30
 echo "--- log tail ---"
 tail -n 30 "$LOG"
 [ "$CODE" -eq 0 ] && [ "$FACTSTATUS" -ne 0 ] && exit 4
+[ "$CODE" -eq 0 ] && [ "$SCOPESTATUS" -eq 1 ] && exit 5
 exit $CODE

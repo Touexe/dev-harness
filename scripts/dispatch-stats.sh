@@ -24,25 +24,28 @@ from collections import defaultdict
 rows = []
 for line in open(sys.argv[1]):
     p = line.rstrip("\n").split("\t")
-    if len(p) == 7:
+    if len(p) == 7:  # logs written before the scope column
+        p.append("0")
+    if len(p) == 8:
         rows.append(p)
 
-by_agent = defaultdict(lambda: [0, 0, 0, 0, 0])  # runs, clean, nonzero exit, lint left, bad facts
+by_agent = defaultdict(lambda: [0, 0, 0, 0, 0, 0])  # runs, clean, nonzero exit, lint left, bad facts, out of scope
 by_task = defaultdict(int)  # (task, agent) -> dispatches
-for ts, task, agent, model, code, fix, facts in rows:
+for ts, task, agent, model, code, fix, facts, scope in rows:
     a = by_agent[(agent, model)]
     a[0] += 1
-    bad_exit, bad_fix, bad_facts = code != "0", fix != "0", facts != "0"
-    a[1] += not (bad_exit or bad_fix or bad_facts)
+    bad_exit, bad_fix, bad_facts, bad_scope = code != "0", fix != "0", facts != "0", scope == "1"
+    a[1] += not (bad_exit or bad_fix or bad_facts or bad_scope)
     a[2] += bad_exit
     a[3] += bad_fix
     a[4] += bad_facts
+    a[5] += bad_scope
     if task != "-":
         by_task[(task, agent)] += 1
 
-print(f"{'agent':22} {'model':28} runs clean exit!=0 lint facts")
-for (agent, model), (r, c, e, l, f) in sorted(by_agent.items()):
-    print(f"{agent:22} {model:28} {r:4} {c:5} {e:7} {l:4} {f:5}")
+print(f"{'agent':22} {'model':28} runs clean exit!=0 lint facts scope")
+for (agent, model), (r, c, e, l, f, o) in sorted(by_agent.items()):
+    print(f"{agent:22} {model:28} {r:4} {c:5} {e:7} {l:4} {f:5} {o:5}")
 print(f"\ndispatches: {len(rows)}   clean: {sum(a[1] for a in by_agent.values())}")
 edits = archives = 0
 try:
