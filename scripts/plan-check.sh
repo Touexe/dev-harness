@@ -33,7 +33,7 @@ for line in text.splitlines():
         tasks[cur["id"]] = cur
         continue
     if cur is not None:
-        f = re.match(r"^\s+(Agent|Spec|Files|Context|Done when|Depends on)\s*:\s*(.*)", line)
+        f = re.match(r"^\s+(?:[-*]\s+)?(Agent|Spec|Files|Context|Done when|Depends on)\s*:\s*(.*)", line)
         if f:
             cur["fields"][f.group(1)] = f.group(2).strip()
             cur["last"] = f.group(1)
