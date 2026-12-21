@@ -8,7 +8,7 @@ description: Break an OpenSpec change into small, self-contained tasks.md items 
 Goal: every task can be finished by a flash model in one run, with no design decisions left to make.
 
 ## Inputs
-Read the change folder first: proposal, specs (Gherkin), design, ADRs. Do not invent behavior that is not in them. If something needed is missing, list it as an open question and stop; do not guess.
+Read the change folder first: proposal (note its `Risk:` line), specs (Gherkin), design, ADRs. Do not invent behavior that is not in them. If something needed is missing, list it as an open question and stop; do not guess.
 
 ## Size rules
 A task is the right size when ALL are true:
@@ -24,7 +24,7 @@ Merge tasks if: one is a trivial edit (rename, one-line change), or two always b
 
 ## Ordering
 1. Interfaces, types, schema, and shared contracts first (for work across a boundary such as frontend/backend: the interface definition, plus any generated stubs or client types). These are done by the strong model (Sonnet or Opus), not delegated.
-2. Per scenario: tests (senior-qa) then implementation (senior-dev).
+2. Per behavior: one senior-dev task that writes the scenario tests and the implementation together. Use senior-qa only when the proposal says `Risk: high`, or for tests that span components.
 3. Wiring and integration last, as its own task.
 4. Mark dependencies explicitly ("depends on 1.2").
 
@@ -38,11 +38,12 @@ Every task in tasks.md uses this shape:
   Files: <exact paths to create or change>
   Context: <2 to 5 bullets: interfaces or types it must use (with paths), plus the
            rules from design.md and constraint skills that apply to this task>
-  Done when: <named tests pass / observable result>; no other files change
+  Done when: <new scenario tests pass> and <1 to 3 existing tests covering the touched files still pass, found by grepping the file names; or "no existing tests cover these files">; no other files change
   Depends on: <task ids or none>
 ```
 
 ## Rules
+- Tests: one per named scenario plus at most 2 edge cases the spec lists, each able to fail. No tests of getters, pass-through code or internals.
 - Never leave a design decision inside a task. Make the decision in design.md or an ADR first.
 - Tasks must not rely on chat history. Everything needed is in the task text or in files it points to.
 - Mark tasks as `claude` (not delegated) when they are architectural, security-sensitive, or cross-cutting.

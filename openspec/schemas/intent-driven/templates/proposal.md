@@ -21,3 +21,11 @@
 ## Impact
 
 <!-- Affected code, APIs, dependencies, systems -->
+
+## Risk
+
+<!-- One line `Risk: low | standard | high` and one sentence why. It decides how much checking this change gets.
+     low: small and reversible; no auth, money, personal data, secrets, data migration or public contract change.
+     high: touches any of those, crosses services, or is hard to undo.
+     Everything else is standard. When unsure, choose standard. -->
+Risk: standard
