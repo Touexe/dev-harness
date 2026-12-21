@@ -22,9 +22,23 @@ if [ -z "$MODEL" ]; then
 fi
 
 # Safety: require a clean tree so a bad run is one `git reset --hard` away.
+# Exception: a fix round. When the previous run for the SAME task left lint problems it could not auto-fix, the tree
+# is dirty with that run's files and the commit hook will not accept them. The run records them in
+# .git/harness-pending-fix; a dispatch for the same task is allowed while every dirty file is on that list.
+GITDIR=$(git rev-parse --git-dir 2>/dev/null || true)
+PENDING="${GITDIR:+$GITDIR/harness-pending-fix}"
+dirty_files() { { git diff --name-only HEAD 2>/dev/null; git ls-files -o --exclude-standard 2>/dev/null; } | sort -u; }
 if [ "${OC_ALLOW_DIRTY:-0}" != "1" ] && [ -n "$(git status --porcelain 2>/dev/null)" ]; then
-  echo "exit=3 refused: uncommitted changes. Commit first (or set OC_ALLOW_DIRTY=1)."
-  exit 3
+  CONT=0
+  if [ -n "$PENDING" ] && [ -f "$PENDING" ] && [ "$(head -n 1 "$PENDING")" = "${OC_TASK:--}" ]; then
+    if [ -z "$(dirty_files | grep -vxFf <(tail -n +2 "$PENDING") || true)" ]; then CONT=1; fi
+  fi
+  if [ "$CONT" -eq 1 ]; then
+    echo "continuing fix round for task ${OC_TASK:--} (tree holds only the previous run's files)"
+  else
+    echo "exit=3 refused: uncommitted changes. Commit first (or set OC_ALLOW_DIRTY=1)."
+    exit 3
+  fi
 fi
 
 ARGS=(run --agent "$AGENT")
@@ -53,9 +67,17 @@ if [ -n "$FACTFILES" ] && [ -x "$(dirname "$0")/facts.sh" ]; then
   echo "$FACTFILES" | xargs -d '\n' "$(dirname "$0")/facts.sh" validate > "$FACTLOG" 2>&1 || FACTSTATUS=$?
 fi
 
+# Remember a run that left lint problems, so the next dispatch for this task may be a fix round on a dirty tree.
+if [ -n "$PENDING" ]; then
+  if [ "$FIXSTATUS" -ne 0 ]; then
+    { echo "${OC_TASK:--}"; dirty_files; } > "$PENDING" 2>/dev/null || true
+  else
+    rm -f "$PENDING"
+  fi
+fi
+
 # One line per dispatch for scripts/dispatch-stats.sh. Kept inside .git so it never dirties the tree
 # (a dirty tree makes the next dispatch refuse). OC_TASK is the tasks.md id, e.g. 1.2.
-GITDIR=$(git rev-parse --git-dir 2>/dev/null || true)
 if [ -n "$GITDIR" ]; then
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "${OC_TASK:--}" "$AGENT" "${MODEL:-default}" \
     "$CODE" "$FIXSTATUS" "$FACTSTATUS" >> "$GITDIR/harness-dispatch.log" 2>/dev/null || true
@@ -69,6 +91,7 @@ fi
 if [ "$FIXSTATUS" -ne 0 ]; then
   echo "--- lint problems remaining (not auto-fixable) ---"
   tail -n 25 "$FIXLOG"
+  echo "--- do not commit: re-dispatch the same task as a fix round with the lint output above (the dirty tree is allowed) ---"
 fi
 echo "--- changed files (git status --short) ---"
 git status --short 2>/dev/null | head -n 30

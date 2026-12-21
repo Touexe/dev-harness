@@ -407,6 +407,10 @@ apply:
     - claude: write .harness/allow-direct (one line saying why), dispatch the
       claude-implementer subagent (Sonnet) with the same inputs, then delete the
       marker. Do not implement it yourself.
+    - If a dispatch reports "lint problems remaining", do not commit and do not
+      commit around the hook. Dispatch the same task again as a fix round, giving
+      the agent only the lint output; the dirty tree is allowed for that task. A
+      lint-only fix round needs no review.
     - Mark a task complete only when its checks pass, its fact file validates
       (scripts/facts.sh validate) and no BLOCKER is open. After two failed rounds on one task, take it over
       with claude-implementer instead of dispatching again.

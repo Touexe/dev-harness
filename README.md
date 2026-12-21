@@ -123,6 +123,10 @@ When maintaining dev-harness itself, the guard blocks its `.py` helper files too
 
 Most rework in a real run came from planning gaps found during apply, not from the code: a design the locked signature could not support, a missing error-case scenario, fixture strings left to the implementer, and `Done when` commands that could not run. `scripts/plan-check.sh <change-dir>` catches the mechanical ones for free before any dispatch (missing task fields, unknown `Depends on`, scenario names not in the specs, a command whose program or package script does not exist, `--strict` that already fails, wording that hands a decision to the implementer). `/opsx-apply` runs it first, and the tasks instruction asks for the signature and fixture checks by reading.
 
+## Lint fix rounds
+
+If a worker leaves lint errors the harness cannot auto-fix, the commit hook refuses the commit and the clean-tree rule used to refuse the next dispatch, so only a manual marker got you out. Now `scripts/oc.sh` records the run's files in `.git/harness-pending-fix`. A dispatch for the same task id is allowed on that dirty tree as long as every dirty file is on the list (an unrelated change still refuses). Apply sends a lint-only fix round with just the lint output and skips review for it.
+
 ## Lean tests and review
 
 Agent-written tests and extra review rounds cost time, and the evidence that more of them improves results is thin (one study
