@@ -2,9 +2,11 @@
 # Where does the cheap-model flow leak? Summarizes the dispatch log that scripts/oc.sh writes.
 # usage: scripts/dispatch-stats.sh [log-file]     default: <git-dir>/harness-dispatch.log
 #
-# Shows per agent/model: runs, clean runs, failures. Shows per task: how many dispatches it took.
-# A task with 3 or more dispatches is where cost leaks: per the routing rules it should have
-# escalated to Sonnet after two failed rounds. Costs no model tokens.
+# Shows per agent/model: runs, clean runs, failures. Shows rework per (task, agent): a normal task is one dev run,
+# then at most one QA run and one review, so the same agent running a task 3 or more times means rounds were
+# failing and, per the routing rules, it should have escalated to Sonnet after two failed rounds.
+# Guard log: direct edits (Claude spent tokens on code) are counted apart from archives (normal clerk work).
+# Costs no model tokens.
 set -uo pipefail
 
 LOG="${1:-}"
@@ -13,10 +15,9 @@ if [ -z "$LOG" ]; then
   LOG="$GITDIR/harness-dispatch.log"
 fi
 DIRECT="$(dirname "$LOG")/harness-direct-edits.log"
-[ -s "$LOG" ] || { echo "dispatch-stats: no dispatches logged yet ($LOG)"; [ -s "$DIRECT" ] && echo "guard bypasses: $(wc -l < "$DIRECT")"; exit 0; }
+[ -s "$LOG" ] || { echo "dispatch-stats: no dispatches logged yet ($LOG)"; [ -s "$DIRECT" ] && echo "direct edits: $(awk -F'\t' '$2 !~ /^archive/' "$DIRECT" | wc -l)   archives: $(awk -F'\t' '$2 ~ /^archive/' "$DIRECT" | wc -l)"; exit 0; }
 
-DIRECT_COUNT=0; [ -s "$DIRECT" ] && DIRECT_COUNT=$(wc -l < "$DIRECT")
-exec python3 -I - "$LOG" "$DIRECT_COUNT" <<'PY'
+exec python3 -I - "$LOG" "$DIRECT" <<'PY'
 import sys
 from collections import defaultdict
 
@@ -27,7 +28,7 @@ for line in open(sys.argv[1]):
         rows.append(p)
 
 by_agent = defaultdict(lambda: [0, 0, 0, 0, 0])  # runs, clean, nonzero exit, lint left, bad facts
-by_task = defaultdict(int)
+by_task = defaultdict(int)  # (task, agent) -> dispatches
 for ts, task, agent, model, code, fix, facts in rows:
     a = by_agent[(agent, model)]
     a[0] += 1
@@ -37,19 +38,30 @@ for ts, task, agent, model, code, fix, facts in rows:
     a[3] += bad_fix
     a[4] += bad_facts
     if task != "-":
-        by_task[task] += 1
+        by_task[(task, agent)] += 1
 
 print(f"{'agent':22} {'model':28} runs clean exit!=0 lint facts")
 for (agent, model), (r, c, e, l, f) in sorted(by_agent.items()):
     print(f"{agent:22} {model:28} {r:4} {c:5} {e:7} {l:4} {f:5}")
 print(f"\ndispatches: {len(rows)}   clean: {sum(a[1] for a in by_agent.values())}")
-direct = int(sys.argv[2])
-print(f"guard bypasses (direct edits, archives): {direct}" + ("   <- each one is Claude tokens spent on code" if direct else ""))
-leaks = sorted(((n, t) for t, n in by_task.items() if n >= 3), reverse=True)
+edits = archives = 0
+try:
+    for line in open(sys.argv[2]):
+        parts = line.rstrip("\n").split("\t")
+        if len(parts) >= 2:
+            if parts[1].startswith("archive"):
+                archives += 1
+            else:
+                edits += 1
+except FileNotFoundError:
+    pass
+print(f"direct edits by Claude: {edits}" + ("   <- each one is Claude tokens spent on code" if edits else ""))
+print(f"archives run by the clerk: {archives}")
+leaks = sorted(((n, t, a) for (t, a), n in by_task.items() if n >= 3), reverse=True)
 if leaks:
-    print("\ntasks with 3+ dispatches (should have escalated to Sonnet after two failed rounds):")
-    for n, t in leaks:
-        print(f"  task {t}: {n} dispatches")
+    print("\nrework: the same agent ran the same task 3+ times (should have escalated to Sonnet after two failed rounds):")
+    for n, t, a in leaks:
+        print(f"  task {t} {a}: {n} runs")
 else:
-    print("\nno task needed 3+ dispatches")
+    print("\nno agent needed 3+ runs on one task")
 PY

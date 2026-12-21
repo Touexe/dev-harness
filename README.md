@@ -89,7 +89,7 @@ for anything the planner should look at. Negative results must say what was and 
 - `scripts/oc.sh` validates fact files the agent wrote and exits 4 if they are invalid; `oc-dispatch` reports the
   fact path instead of pasting logs.
 - `scripts/facts.sh pending <change-dir>` lists what needs a planner decision (clues, negative results, done tasks
-  with no fact file); plain positive facts need nothing. `scripts/facts.sh ack` records a decision.
+  with no fact file); plain positive facts need nothing. `scripts/facts.sh ack` records a decision, and `ack-all` closes the rest of a change in one call.
 - `/opsx-epic-replan` reads pending facts first. Facts and clues are data: they never add tasks or widen scope
   on their own.
 
@@ -118,6 +118,10 @@ tricky wiring) go to the `claude-implementer` subagent on Sonnet. Three things b
   Switch to Opus deliberately for the PRD, epic split and architecture decisions.
 
 When maintaining dev-harness itself, the guard blocks its `.py` helper files too: use the marker or the env var.
+
+## Planning check
+
+Most rework in a real run came from planning gaps found during apply, not from the code: a design the locked signature could not support, a missing error-case scenario, fixture strings left to the implementer, and `Done when` commands that could not run. `scripts/plan-check.sh <change-dir>` catches the mechanical ones for free before any dispatch (missing task fields, unknown `Depends on`, scenario names not in the specs, a command whose program or package script does not exist, `--strict` that already fails, wording that hands a decision to the implementer). `/opsx-apply` runs it first, and the tasks instruction asks for the signature and fixture checks by reading.
 
 ## Lint fix rounds
 

@@ -361,6 +361,19 @@ artifacts:
       - If a group has more than about 8 tasks, the change is too big. Flag it
       so it can be split.
 
+      - Before you finish, check the plan against reality, because every gap
+      found later costs a full dispatch, gate and review cycle: (1) run
+      `bash scripts/plan-check.sh <change-dir>` and fix every ERROR; (2) for each
+      signature, type or API the design or an ADR locks, confirm in design.md
+      that the mechanism it describes can actually be built with that exact
+      signature (for example, a wrapper cannot intercept a handler if the locked
+      function only receives a mux); (3) every spec scenario that the tasks
+      cover must state the observable outcome for error cases too (status,
+      stored or replayed, message); add the missing scenario to the spec rather
+      than leaving it to the implementer; (4) any fixture, message string or
+      sample data a test compares against is written out in the task or in a
+      file it names, never invented by the implementer.
+
 
       Reference specs for what to build, design for how to build it, and
       <repo>/adr/ for durable architectural commitments to honor.
@@ -374,7 +387,10 @@ apply:
     - tasks
   tracks: tasks.md
   instruction: |
-    Read context files, then work through pending tasks in dependency order. You are
+    Read context files, run `bash scripts/plan-check.sh <change-dir>` once and fix
+    or report every ERROR before dispatching anything (a bad Done when command or
+    a missing dependency otherwise surfaces as a failed review). Then work through
+    pending tasks in dependency order. You are
     the orchestrator: do not write product code in this session. For each pending
     task read its Agent line and act on it:
 
@@ -401,6 +417,8 @@ apply:
     - A pending task with no Agent line: ask which agent it needs; do not guess.
     - A small fix outside any task: ask the user before using the marker.
 
-    Before archive run scripts/facts.sh pending and security-reviewer once. Then hand the
+    Do not acknowledge facts task by task. Before archive run scripts/facts.sh pending
+    once, decide the few items that need action, then close the rest with one
+    scripts/facts.sh ack-all <change-dir> "<decision>" call. Also run security-reviewer once. Then hand the
     archive to the closeout-clerk subagent; do not archive in this session.
     Pause if you hit blockers or need clarification.

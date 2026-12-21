@@ -51,6 +51,9 @@ Every task in tasks.md uses this shape:
 - Implementers do not run formatters or linters; the harness does. They run only the tests named in the task.
 - Small fixes (about under one session) skip this entirely.
 
+## Plan check before finishing
+Run `bash scripts/plan-check.sh <change-dir>` and fix every ERROR (bad Done when commands, missing scripts, unknown scenarios, broken Depends on). Then, by reading: confirm every locked signature in design.md or an ADR can support the mechanism the design describes; make sure error-case outcomes are in the spec; write out any fixture or message string a test compares against instead of leaving it to the implementer.
+
 ## Self-check before finishing
 For each task ask: could a model that sees only this task and the files it names finish it without asking me anything? If no, split it or add the missing context. End with a short list of any open questions.
 
