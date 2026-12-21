@@ -5,7 +5,7 @@
   - Spec: <!-- specs/<capability>/spec.md scenarios: "<name>", "<name>" -->
   - Files: <!-- exact paths to create or change -->
   - Context: <!-- 2-5 bullets: types/interfaces with paths; rules from design.md and constraint skills -->
-  - Done when: <!-- named tests pass / observable result; no other files change -->
+  - Done when: <!-- new scenario tests pass + 1 to 3 existing tests covering the touched files still pass (or: no existing tests cover these files); no other files change -->
   - Depends on: none
 - [ ] 1.2 <!-- Task description -->
   - Agent: senior-dev

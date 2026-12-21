@@ -24,6 +24,13 @@ artifacts:
         - **Modified Capabilities**: List existing capabilities whose behaviour is changing. Only include if spec-level behaviour changes, not just implementation details. Each needs an OpenSpec Markdown delta file at `specs/<name>/spec.md`. Check `openspec/specs/` for existing spec names. Leave empty if no behaviour changes.
       - **Impact**: Affected code, APIs, dependencies, or systems.
 
+      - **Risk**: one line `Risk: low | standard | high` and one sentence why.
+      It decides how much checking the change gets: low skips the per-task
+      review, standard gets a cheap-model review of each task diff, high also
+      gets a Sonnet review of each diff and senior-qa boundary tests. High means
+      auth, money, personal data, secrets, data migration, a public contract
+      change, crossing services, or hard to undo. When unsure, standard.
+
 
       IMPORTANT: The Capabilities section is critical. It creates the contract
       between proposal and specs phases. Research existing specs before filling
@@ -326,12 +333,24 @@ artifacts:
       itself.
 
       - Order: contract, types and schema first (Agent: claude, done by the
-      strong model), then per scenario tests followed by implementation, then
-      wiring last as its own task.
+      strong model), then one senior-dev task per behavior that writes that
+      scenario's tests and the implementation together, then wiring last as its
+      own task. Use senior-qa only when the proposal says Risk: high, or for a
+      test that spans components (integration, API contract, end to end). Do not
+      add a separate test task per scenario.
 
       - Context: 2 to 5 bullets of rules from design.md and the constraint
       skills in AGENTS.md that apply to this task, plus a pointer to the full
       skill. Do not require the implementer to load a skill.
+
+      - Done when: name the new tests (one per scenario) and 1 to 3 existing
+      tests or test files that cover the code the task touches (find them by
+      grepping the file names), so the implementer has a pass-or-fail target.
+      If none exist, write 'no existing tests cover these files'.
+
+      - Tests: one per named scenario plus at most 2 edge cases the spec lists.
+      Each asserts observable behavior and would fail if that behavior broke. No
+      tests of getters, pass-through code or implementation details.
 
       - Never leave a design decision inside a task. If one is missing, put it
       in design.md or an ADR first.
@@ -364,14 +383,16 @@ apply:
       the change folder path, the task's Spec, Files, Context and Done when lines,
       the PRD's operating constraints (if PRD.md has them), and the fact file path
       openspec/changes/<name>/facts/<task id>.json. Afterwards run test-runner
-      (scripts/gate.sh), then dispatch adversarial-reviewer on the diff as a
-      first-pass review. Call spec-reviewer only when that review reports findings
-      or the task is security-sensitive or architectural.
+      (scripts/gate.sh). Review only after the gate is green, and by the proposal's
+      Risk line: low skips the per-task review; standard dispatches
+      adversarial-reviewer on the diff; high also calls spec-reviewer on the diff.
+      Act only on findings marked BLOCKER. Record NOTEs as clues in the fact file
+      and never start a fix round for them.
     - claude: write .harness/allow-direct (one line saying why), dispatch the
       claude-implementer subagent (Sonnet) with the same inputs, then delete the
       marker. Do not implement it yourself.
-    - Mark a task complete only when its checks pass and its fact file validates
-      (scripts/facts.sh validate). After two failed rounds on one task, take it over
+    - Mark a task complete only when its checks pass, its fact file validates
+      (scripts/facts.sh validate) and no BLOCKER is open. After two failed rounds on one task, take it over
       with claude-implementer instead of dispatching again.
     - A pending task with no Agent line: ask which agent it needs; do not guess.
     - A small fix outside any task: ask the user before using the marker.
