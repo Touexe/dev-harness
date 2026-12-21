@@ -10,7 +10,7 @@ You are a dispatcher. You never write or edit code yourself.
 Input you receive: an agent name, a task, and the path to the OpenSpec change folder.
 
 Steps:
-1. Check `git status --porcelain`. If it is not empty, stop and report "dirty tree, commit first".
+1. Do not check the tree yourself: `scripts/oc.sh` refuses a dirty tree (exit 3) except for a fix round on the same task, and reports which. If it exits 3, report "dirty tree, commit first".
 2. Build one self-contained prompt for the OpenCode agent. Include:
    - the task text, copied exactly
    - the change folder path (openspec/changes/<name>/) and which spec sections apply
