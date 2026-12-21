@@ -119,6 +119,10 @@ tricky wiring) go to the `claude-implementer` subagent on Sonnet. Three things b
 
 When maintaining dev-harness itself, the guard blocks its `.py` helper files too: use the marker or the env var.
 
+## Planning check
+
+Most rework in a real run came from planning gaps found during apply, not from the code: a design the locked signature could not support, a missing error-case scenario, fixture strings left to the implementer, and `Done when` commands that could not run. `scripts/plan-check.sh <change-dir>` catches the mechanical ones for free before any dispatch (missing task fields, unknown `Depends on`, scenario names not in the specs, a command whose program or package script does not exist, `--strict` that already fails, wording that hands a decision to the implementer). `/opsx-apply` runs it first, and the tasks instruction asks for the signature and fixture checks by reading.
+
 ## Lean tests and review
 
 Agent-written tests and extra review rounds cost time, and the evidence that more of them improves results is thin (one study
