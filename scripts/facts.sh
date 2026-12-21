@@ -28,7 +28,7 @@ SOURCE = {"test_output", "code_read", "spec", "tool_output", "inference"}
 OUTCOME = {"positive", "negative", "neutral"}
 REQUIRED = ["task_id", "summary", "detail", "evidence", "confidence", "source", "outcome"]
 ALLOWED = set(REQUIRED) | {"observation_scope", "clues", "disposition"}
-TASK_ID = re.compile(r"^\d+(\.\d+)+$")
+TASK_ID = re.compile(r"^\d+(\.\d+)+(-[a-z0-9]+(-[a-z0-9]+)*)?$")  # 1.2, or 1.2-test-fix for a sub-round
 
 
 def fact_files(arg):
@@ -66,7 +66,7 @@ def problems(fact, path):
         return out
     tid = fact["task_id"]
     if not isinstance(tid, str) or not TASK_ID.match(tid):
-        out.append("task_id must look like 1.2")
+        out.append("task_id must look like 1.2 (or 1.2-test-fix for a sub-round)")
     elif path.stem != tid:
         out.append(f"task_id '{tid}' does not match file name '{path.name}'")
     for k in ("summary", "detail", "evidence"):
