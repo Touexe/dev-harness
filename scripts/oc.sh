@@ -13,6 +13,9 @@
 # With OC_CHANGE and OC_TASK set, every file the run changed is checked against the task's Files line
 # (scripts/scope-check.sh). Exit codes: the agent's own non-zero exit first, then 4 = invalid fact file,
 # 5 = files changed outside the task's Files line (nothing is reverted: the planner decides).
+# A run that stalls is cut off after OC_TIMEOUT seconds (default 540, 0 = no limit). It exits
+# 124, its whole process tree is killed, it is logged like any other failed run, and its partial work stays in the tree. The default sits under the
+# 10 minute Bash limit of the oc-dispatch subagent, so the harness reports the stall instead of the caller killing it.
 # Check flags on your version: opencode run --help
 set -uo pipefail
 
@@ -69,8 +72,39 @@ ARGS=(run --agent "$AGENT")
 [ -n "$MODEL" ] && ARGS+=(-m "$MODEL")
 
 LOG=$(mktemp /tmp/oc-XXXXXX.log)
-opencode "${ARGS[@]}" "$TASK" > "$LOG" 2>&1
-CODE=$?
+OC_START=$SECONDS
+OC_TIMEOUT="${OC_TIMEOUT:-540}"
+case "$OC_TIMEOUT" in ''|*[!0-9]*) OC_TIMEOUT=540 ;; esac
+# Stop a run and everything it started. On Windows opencode is a native child of a shim, so killing the shell's
+# child is not enough: taskkill /T takes the whole tree (a stalled worker must not keep writing into the tree).
+kill_tree() {
+  local winpid=""
+  [ -r "/proc/$1/winpid" ] && winpid="$(cat "/proc/$1/winpid" 2>/dev/null)"
+  if [ -n "$winpid" ] && command -v taskkill >/dev/null 2>&1; then
+    taskkill //F //T //PID "$winpid" >/dev/null 2>&1
+  else
+    command -v pkill >/dev/null 2>&1 && pkill -TERM -P "$1" 2>/dev/null
+    kill -TERM "$1" 2>/dev/null
+    sleep 2
+    command -v pkill >/dev/null 2>&1 && pkill -KILL -P "$1" 2>/dev/null
+    kill -KILL "$1" 2>/dev/null
+  fi
+  return 0
+}
+opencode "${ARGS[@]}" "$TASK" > "$LOG" 2>&1 &
+OC_PID=$!
+while kill -0 "$OC_PID" 2>/dev/null; do
+  if [ "$OC_TIMEOUT" -gt 0 ] && [ $((SECONDS - OC_START)) -ge "$OC_TIMEOUT" ]; then
+    kill_tree "$OC_PID"
+    wait "$OC_PID" 2>/dev/null
+    OC_STALLED=1
+    break
+  fi
+  sleep 1
+done
+if [ "${OC_STALLED:-0}" = 1 ]; then CODE=124; else wait "$OC_PID"; CODE=$?; fi
+OC_ELAPSED=$((SECONDS - OC_START))
+[ "$CODE" -eq 124 ] && echo "stalled: opencode produced no result within ${OC_TIMEOUT}s and was stopped (OC_TIMEOUT). Retry the task, or split it."
 
 # Harness-side formatting and safe lint fixes (costs no model tokens).
 # The tree was clean before the run, so every changed or new file is the agent's.
@@ -113,9 +147,11 @@ fi
 if [ -n "$GITDIR" ]; then
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "${OC_TASK:--}" "$AGENT" "${MODEL:-default}" \
     "$CODE" "$FIXSTATUS" "$FACTSTATUS" "$SCOPESTATUS" >> "$GITDIR/harness-dispatch.log" 2>/dev/null || true
+  # how long the opencode run itself took (end time, task, agent, seconds), to tell a slow worker from a slow caller
+  printf '%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "${OC_TASK:--}" "$AGENT" "$OC_ELAPSED" >> "$GITDIR/harness-dispatch-times.log" 2>/dev/null || true
 fi
 
-echo "exit=$CODE agent=$AGENT model=${MODEL:-default} tier=$TIER log=$LOG"
+echo "exit=$CODE agent=$AGENT model=${MODEL:-default} tier=$TIER elapsed=${OC_ELAPSED}s log=$LOG"
 if [ "$FACTSTATUS" -ne 0 ]; then
   echo "--- invalid fact file(s) ---"
   tail -n 15 "$FACTLOG"

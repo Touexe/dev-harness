@@ -114,10 +114,11 @@ for tid, t in tasks.items():
         if spec_text and name.lower() not in spec_text.lower():
             E(t, f'Spec scenario "{name}" not found in {change}/specs')
     dw = f.get("Done when", "")
-    if "--strict" in dw and shutil.which("openspec") and not strict_done:
+    openspec_bin = shutil.which("openspec")  # full path: on Windows the npm shim is openspec.cmd, which a bare name cannot launch
+    if "--strict" in dw and openspec_bin and not strict_done:
         strict_done.append(1)
         import subprocess
-        r = subprocess.run(["openspec", "validate", change.name, "--type", "change", "--strict"], capture_output=True, text=True)
+        r = subprocess.run([openspec_bin, "validate", change.name, "--type", "change", "--strict"], capture_output=True, text=True)
         if r.returncode != 0:
             E(t, f"Done when uses --strict but `openspec validate {change.name} --strict` already fails now: " + (r.stdout + r.stderr).strip().splitlines()[-1][:160] if (r.stdout + r.stderr).strip() else "fails")
     for cmd in re.findall(r"`([^`]+)`", dw):

@@ -83,6 +83,18 @@ models
 FAKE_EXIT=2 FAKE_WRITES="stray.txt" OC_TASK=1.1 OC_CHANGE=$C run bash scripts/oc.sh senior-dev "task"
 expect_rc 2
 
+t "stalled run is cut off at OC_TIMEOUT: exit 124, logged"
+models
+FAKE_SLEEP=20 OC_TIMEOUT=1 OC_TASK=1.1 OC_CHANGE=$C run bash scripts/oc.sh senior-dev "task"
+expect_rc 124
+expect_out "stalled"
+if [ "$(cut -f5 .git/harness-dispatch.log 2>/dev/null | tail -n 1)" = 124 ]; then ok "stall is in the dispatch log"; else bad "stall is in the dispatch log"; fi
+
+t "OC_TIMEOUT=0 turns the watchdog off"
+models
+FAKE_SLEEP=2 OC_TIMEOUT=0 OC_TASK=1.1 OC_CHANGE=$C run bash scripts/oc.sh senior-dev "task"
+expect_rc 0
+
 t "invalid fact file: exit 4"
 models
 FAKE_BAD_FACT=1 FAKE_FACT=$C/facts/1.1.json FAKE_WRITES="src/add.js" OC_TASK=1.1 OC_CHANGE=$C \

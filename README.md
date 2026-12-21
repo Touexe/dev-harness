@@ -239,6 +239,8 @@ The reviewer must be a different model from the author. `oc.sh` refuses (exit 6)
 
 Or set `model:` per agent in `.opencode/agent/*.md` and leave the variables unset.
 
+`oc.sh` also stops a stalled run: after `OC_TIMEOUT` seconds (default 540, `0` turns it off) it kills the whole OpenCode process tree, prints `stalled`, and exits 124. A run that hangs otherwise holds the dispatcher until its 10 minute Bash limit, and the worker can keep writing into your tree afterwards. The default stays under that limit. Each run's length is printed as `elapsed=` and kept in `.git/harness-dispatch-times.log`.
+
 ## Choosing your stack (.harness/stack.json)
 
 Nothing in the scripts is tied to a language or an API style. `scripts/stack.sh init <backend part> [<frontend part>]`

@@ -27,6 +27,7 @@ t() {
 #!/usr/bin/env bash
 # Fake opencode: records its arguments, touches $FAKE_WRITES, writes $FAKE_FACT (valid unless FAKE_BAD_FACT=1).
 printf '%s\n' "$*" > "$FAKE_ARGS"
+[ -n "${FAKE_SLEEP:-}" ] && sleep "$FAKE_SLEEP"
 for f in ${FAKE_WRITES:-}; do mkdir -p "$(dirname "$f")"; echo changed >> "$f"; done
 if [ -n "${FAKE_FACT:-}" ]; then
   mkdir -p "$(dirname "$FAKE_FACT")"
