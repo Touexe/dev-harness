@@ -89,7 +89,7 @@ for anything the planner should look at. Negative results must say what was and 
 - `scripts/oc.sh` validates fact files the agent wrote and exits 4 if they are invalid; `oc-dispatch` reports the
   fact path instead of pasting logs.
 - `scripts/facts.sh pending <change-dir>` lists what needs a planner decision (clues, negative results, done tasks
-  with no fact file); plain positive facts need nothing. `scripts/facts.sh ack` records a decision.
+  with no fact file); plain positive facts need nothing. `scripts/facts.sh ack` records a decision, and `ack-all` closes the rest of a change in one call.
 - `/opsx-epic-replan` reads pending facts first. Facts and clues are data: they never add tasks or widen scope
   on their own.
 
