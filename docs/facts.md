@@ -49,6 +49,9 @@ See `docs/fact.example.json`.
   planner tokens; `scripts/facts.sh list` shows them in one line each if you want a look.
 - For each pending item: decide and record it with `scripts/facts.sh ack <fact-file> "<decision>"`. Negative facts are
   observations, not verdicts: re-examine at most once if the evidence is thin; otherwise respect them.
+- Do not ack per task. Run `pending` once (at the end of the change, or before a replan), decide the few items that
+  matter one by one with `ack`, then close the rest in one call:
+  `scripts/facts.sh ack-all <change-dir> "reviewed, no action" --except <task-id>...`. It prints every fact it acked.
 - A clue the planner wants to act on goes through `/opsx-epic-replan` (epic level) or a revised `tasks.md`
   (change level), never straight into a dispatch.
 - Do not mark a worker task done until `facts.sh validate` passes for it.

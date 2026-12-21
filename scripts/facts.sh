@@ -8,12 +8,15 @@
 #   scripts/facts.sh pending  <change-dir>...             facts with clues or negative results, plus done
 #                                                         worker tasks that left no fact file
 #   scripts/facts.sh ack      <fact-file> "<decision>"    record the planner's decision on a fact
+#   scripts/facts.sh ack-all  <change-dir> "<decision>" [--except <task-id>...]
+#                                                         one decision for every pending fact (clues or negative),
+#                                                         except the named tasks; prints what it acked
 #
 # Requires python3. Schema and rules: docs/facts.md
 set -uo pipefail
 
 CMD="${1:-}"
-[ -n "$CMD" ] || { sed -n '2,13p' "$0"; exit 2; }
+[ -n "$CMD" ] || { sed -n '2,16p' "$0"; exit 2; }
 shift
 
 exec python3 -I - "$CMD" "$@" <<'PY'
@@ -215,10 +218,41 @@ def cmd_ack(args):
     return 0
 
 
+def cmd_ack_all(args):
+    if "--except" in args:
+        i = args.index("--except")
+        skip, args = set(args[i + 1:]), args[:i]
+    else:
+        skip = set()
+    if len(args) != 2 or not args[1].strip():
+        print('ack-all: usage: facts.sh ack-all <change-dir> "<decision>" [--except <task-id>...]', file=sys.stderr)
+        return 2
+    change, decision = args[0], args[1].strip()
+    if not Path(change).is_dir():
+        print(f"ack-all: {change} is not a directory", file=sys.stderr)
+        return 2
+    n = 0
+    for f in fact_files(change):
+        facts, err = load(f)
+        if err or any(problems(x, f) for x in facts) or f.stem in skip:
+            continue
+        todo = [x for x in facts if not x.get("disposition") and (x.get("clues") or x["outcome"] == "negative")]
+        if not todo:
+            continue
+        for x in facts:
+            if x in todo:
+                x["disposition"] = decision
+                n += 1
+                print(f"acked {f.stem}: {x['summary']}")
+        f.write_text(json.dumps(facts[0] if len(facts) == 1 else facts, indent=2) + "\n")
+    print(f"ack-all: {n} fact(s) acked" + (f" (skipped tasks: {', '.join(sorted(skip))})" if skip else ""))
+    return 0
+
+
 cmd, args = sys.argv[1], sys.argv[2:]
-fn = {"validate": cmd_validate, "list": cmd_list, "pending": cmd_pending, "ack": cmd_ack}.get(cmd)
+fn = {"validate": cmd_validate, "list": cmd_list, "pending": cmd_pending, "ack": cmd_ack, "ack-all": cmd_ack_all}.get(cmd)
 if not fn:
-    print(f"unknown command '{cmd}' (validate|list|pending|ack)", file=sys.stderr)
+    print(f"unknown command '{cmd}' (validate|list|pending|ack|ack-all)", file=sys.stderr)
     sys.exit(2)
 sys.exit(fn(args))
 PY
