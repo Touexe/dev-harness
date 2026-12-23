@@ -157,7 +157,7 @@ Three cheap checks that move work off Claude, adapted from the community schemas
 
 ## Lint fix rounds
 
-If a worker leaves lint errors the harness cannot auto-fix, the commit hook refuses the commit and the clean-tree rule used to refuse the next dispatch, so only a manual marker got you out. Now `scripts/oc.sh` records the run's files in `.git/harness-pending-fix`. A dispatch for the same task id is allowed on that dirty tree as long as every dirty file is on the list (an unrelated change still refuses). Apply sends a lint-only fix round with just the lint output and skips review for it.
+If a worker leaves lint errors the harness cannot auto-fix, the commit hook refuses the commit and the clean-tree rule used to refuse the next dispatch, so only a manual marker got you out. Now `scripts/oc.sh` records the run's files in `.git/harness-pending-fix`. A dispatch for the same task id is allowed on that dirty tree as long as every dirty file is on the list (an unrelated change still refuses). Apply sends a lint-only fix round with just the lint output and skips review for it. The same list is written when the scope check fails (exit 5), so after the planner removes the strays or adds them to `Files:`, the same task can be dispatched again on the dirty tree.
 
 ## Lean tests and review
 

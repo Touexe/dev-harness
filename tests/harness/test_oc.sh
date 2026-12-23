@@ -66,6 +66,26 @@ expect_file stray.txt
 line="$(tail -n 1 .git/harness-dispatch.log)"
 if [ "${line##*$'\t'}" = 1 ]; then ok; else bad "scope column not 1: $line"; fi
 
+t "after exit 5 the planner removes the stray file and re-dispatches the same task: allowed on the dirty tree"
+models
+FAKE_WRITES="src/add.js stray.txt" FAKE_FACT=$C/facts/1.1.json OC_TASK=1.1 OC_CHANGE=$C \
+  run bash scripts/oc.sh senior-dev "task"
+expect_rc 5
+rm -f stray.txt
+FAKE_WRITES="src/add.js" FAKE_FACT=$C/facts/1.1.json OC_TASK=1.1 OC_CHANGE=$C \
+  run bash scripts/oc.sh senior-dev "task again"
+expect_rc 0
+expect_out "continuing fix round"
+expect_no "refused"
+
+t "a different task is still refused on the dirty tree after exit 5"
+models
+FAKE_WRITES="src/add.js stray.txt" FAKE_FACT=$C/facts/1.1.json OC_TASK=1.1 OC_CHANGE=$C \
+  run bash scripts/oc.sh senior-dev "task"
+expect_rc 5
+OC_TASK=1.2 OC_CHANGE=$C run bash scripts/oc.sh senior-dev "other task"
+expect_rc 3
+
 t "worker ticks tasks.md: out of scope"
 models
 FAKE_WRITES="$C/tasks.md" OC_TASK=1.1 OC_CHANGE=$C run bash scripts/oc.sh senior-dev "task"
