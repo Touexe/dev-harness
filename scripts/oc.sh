@@ -133,9 +133,10 @@ if [ -n "$CHANGE_DIR" ] && [ -n "${OC_TASK:-}" ] && [ "$AGENT" != "adversarial-r
   "$(dirname "$0")/scope-check.sh" "$CHANGE_DIR" "$OC_TASK" > "$SCOPELOG" 2>&1 || SCOPESTATUS=$?
 fi
 
-# Remember a run that left lint problems, so the next dispatch for this task may be a fix round on a dirty tree.
+# Remember a run that left lint problems or files outside its scope, so the next dispatch for this task may be a fix
+# round on a dirty tree (the planner removes the strays, or extends Files, and runs the task again).
 if [ -n "$PENDING" ]; then
-  if [ "$FIXSTATUS" -ne 0 ]; then
+  if [ "$FIXSTATUS" -ne 0 ] || [ "$SCOPESTATUS" -eq 1 ]; then
     { echo "${OC_TASK:--}"; dirty_files; } > "$PENDING" 2>/dev/null || true
   else
     rm -f "$PENDING"
