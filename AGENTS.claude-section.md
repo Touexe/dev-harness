@@ -17,7 +17,14 @@ Append this section to AGENTS.md (CLAUDE.md should be a symlink to AGENTS.md).
 - Leave the template's own senior-dev routing in openspec/config.yaml commented out. Claude is the router.
 - Commit before every dispatch. A refused dispatch on a dirty tree is correct behavior.
 - Every task prompt to OpenCode must include: the change folder path, the Gherkin scenarios to satisfy,
-  exact file paths, and the instruction to touch nothing else.
+  exact file paths, and the instruction to touch nothing else. Dispatch with `OC_TASK` and `OC_CHANGE` set: `oc.sh`
+  then checks the diff against the task's `Files:` line (exit 5 lists files outside it: add a needed one to `Files:`,
+  revert the rest) and picks the worker and reviewer models from the design's `TIER:` line; pass both for diff reviews too.
+- Every design starts with a triage: `TIER: LIGHT` (no trigger: short design, cheaper worker via `OC_DEV_MODEL_LIGHT`, reviewed by the other model)
+  or `TIER: FULL` (new components, state, concurrency, boundaries, unbounded volume, or risk). Unsure = FULL.
+- Claims about existing code in a design cite `path:line`. Unchecked claims go under `## Assumptions` and a cheap
+  `Verify A<n>:` task settles each one before the tasks that depend on it; a disproved one stops those tasks until the
+  design is amended.
 - Every proposal states `Risk: low | standard | high` (auth, money, personal data, secrets, data migration, public contracts,
   crossing services or hard to undo = high; unsure = standard).
 - After each dispatch: run `test-runner`. Review is per story, not per task: `spec-reviewer` reads the whole change before

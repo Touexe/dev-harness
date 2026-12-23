@@ -31,6 +31,7 @@ artifacts:
       (never on low); high also gets senior-qa boundary tests. High means
       auth, money, personal data, secrets, data migration, a public contract
       change, crossing services, or hard to undo. When unsure, standard.
+      Risk: high always makes the design TIER: FULL (see the design step).
 
 
       IMPORTANT: The Capabilities section is critical. It creates the contract
@@ -155,16 +156,53 @@ artifacts:
       Create the design document that explains HOW to implement the change.
 
 
-      When to include design.md (create only if any apply):
+      1. TRIAGE first. The tier decides how much design this change gets and
+      which worker model implements it, so keep it honest. Check each trigger
+      against the code, not memory:
 
-      - Cross-cutting change (multiple services/modules) or new architectural
-      pattern
+      - T1 Components: a new component (module, service, process, worker), or
+      a change across 3+ components with directed relationships
 
-      - New external dependency or significant data model changes
+      - T2 State: new or changed persistent state, caches, or a state machine
+      with 3+ states
 
-      - Security, performance, or migration complexity
+      - T3 Concurrency: background work, async pipelines, timers, retries,
+      anything that can run concurrently or out of order
 
-      - Ambiguity that benefits from technical decisions before coding
+      - T4 Boundaries: stored data format or schema, migration, a public or
+      shared interface (API, package exports, events), a new external
+      dependency or system
+
+      - T5 Volume: data or work that can grow without a fixed bound (lists,
+      queues, logs, history, uploads)
+
+      - T6 Risk: security, auth, money, personal data, data loss; also any
+      proposal with Risk: high
+
+      No trigger applies: `TIER: LIGHT`. Write only Triage, Context, Decisions,
+      Assumptions and Open Questions, a few lines each; leave out Goals,
+      Risks and Migration Plan. Any trigger applies: `TIER: FULL`, write every
+      section. When unsure whether a trigger applies, it applies. Put the tier
+      on its own line exactly as `TIER: LIGHT` or `TIER: FULL` (scripts read
+      it: a LIGHT change is implemented by the cheapest worker model), and
+      under `## Triage` one line per trigger: T1..T6, applies or not, and the
+      reason with a `path:line` where the code shows it. If T6 applies but
+      the proposal does not say Risk: high, raise the Risk line in the
+      proposal too.
+
+
+      2. GROUND claims, cheaply. Every claim in Context or Decisions about how
+      existing code behaves (what a function accepts or returns, what a file
+      holds, that something does not exist) cites the `path:line` range you
+      read it at. Read code only for claims a Decision rests on, and only as
+      far as one short read settles them. Any claim you did not check goes
+      under `## Assumptions`, never in the text as fact, as one entry each:
+      an id (A1, A2, ...), the claim, the exact command or file and line
+      range that would settle it, and the Decisions or tasks that depend on
+      it (or `none`). A cheap worker checks each assumption with dependents
+      in its own task before the work that relies on it (see the tasks
+      step), so do not spend this session's tokens confirming them. Write
+      `None` when every claim is cited.
 
 
       Prior decisions (read existing ADRs first):
@@ -179,14 +217,20 @@ artifacts:
       Open Questions and let the adr step record a new superseding ADR.
 
 
-      Sections:
+      Sections (FULL; LIGHT writes only the ones named in TRIAGE):
 
-      - **Context**: Background, current state, constraints, stakeholders
+      - **Triage**: the TIER line and one line per trigger (see 1)
+
+      - **Context**: Current state and constraints the approach needs, each
+      claim about existing code with its `path:line`. Point to proposal.md
+      instead of restating it.
 
       - **Goals / Non-Goals**: What this design achieves and explicitly excludes
 
       - **Decisions**: Key technical choices with rationale (why X over Y?).
       Include alternatives considered for each decision.
+
+      - **Assumptions**: unchecked claims as A1, A2, ... (see 2), or `None`
 
       - **Risks / Trade-offs**: Known limitations, things that could go wrong.
       Format: [Risk] -> Mitigation
@@ -284,6 +328,11 @@ artifacts:
       file created for this change. It MUST NOT duplicate full Context,
       Decision, or Consequences content from repository-level ADR files.
 
+      A TIER: LIGHT design has no boundary, state or component trigger, so it
+      rarely meets the bar: check Decisions against the in-force ADRs for
+      conflicts and normally write the "none introduced" manifest.
+
+
       5. If nothing meets the bar, do not invent ADRs. The manifest MUST
       explicitly state that no major durable architectural decisions were
       introduced and no new repository-level ADR files were created.
@@ -332,6 +381,28 @@ artifacts:
       - Size: one behavior (1 to 3 spec scenarios), 1 to 4 files named by
       exact path, one implementer run, and a check the implementer can run
       itself.
+
+      - Files: every path the task may create or change, each in backticks
+      (`dir/` with a trailing slash allows everything under it; a glob such
+      as `internal/api/*_test.go` also works). After each run
+      scripts/scope-check.sh compares the diff with this line and flags any
+      other file, so list test files, fixtures and regenerated files the task
+      produces. A read-only task writes `Files: none`. The task's fact file is
+      always allowed and is not listed.
+
+      - Assumptions: for each design.md Assumptions entry that has dependents,
+      add a verify task placed before the first task that relies on it:
+      `- [ ] X.Y Verify A<n>: <claim>`, Agent: senior-dev, Spec: `n/a
+      (assumption A<n>)`, Files: none, Context: the claim and what depends on
+      it, Done when: run `<the command from the entry>` (or read the named
+      lines) and record confirmed or disproved in the fact file with one
+      verbatim evidence line. List the verify task under the dependents'
+      Depends on. Entries with no dependents get no task.
+
+      - TIER: LIGHT changes are implemented by the cheapest worker. They
+      normally have no Agent: claude tasks: a task that needs a new contract,
+      type or schema means T4 applies, so re-triage the design to FULL
+      instead.
 
       - Order: contract, types and schema first (Agent: claude, done by the
       strong model), then one senior-dev task per behavior that writes that
@@ -396,15 +467,16 @@ apply:
     task read its Agent line and act on it:
 
     - senior-dev or senior-qa: commit first (a dirty tree makes dispatch refuse),
-      then dispatch through the oc-dispatch subagent with OC_TASK=<task id>. Give it
+      then dispatch through the oc-dispatch subagent with OC_TASK=<task id> and
+      OC_CHANGE=<change-dir> (oc.sh reads the TIER line from design.md to pick
+      the worker model, and checks the diff against the task's Files line). Give it
       the change folder path, the task's Spec, Files, Context and Done when lines,
       the PRD's operating constraints (if PRD.md has them), and the fact file path
       openspec/changes/<name>/facts/<task id>.json. Afterwards run test-runner
-      (scripts/gate.sh). Review a task only if it touches
-      auth, permissions, a data migration, a public API contract or personal data;
-      all others wait for the change-level spec-reviewer. A task review runs only
-      after the gate is green: low skips it; standard dispatches
-      adversarial-reviewer on the diff; high also calls spec-reviewer on the diff.
+      (scripts/gate.sh). Review only after the gate is green, and by the proposal's
+      Risk line: low skips the per-task review; standard dispatches
+      adversarial-reviewer on the diff (with the same OC_TASK and OC_CHANGE, so
+      a LIGHT change gets the LIGHT reviewer, a different model from its author); high also calls spec-reviewer on the diff.
       Act only on findings marked BLOCKER. Record NOTEs as clues in the fact file
       and never start a fix round for them.
     - claude: write .harness/allow-direct (one line saying why), dispatch the
@@ -417,6 +489,17 @@ apply:
     - Mark a task complete only when its checks pass, its fact file validates
       (scripts/facts.sh validate) and no BLOCKER is open. After two failed rounds on one task, take it over
       with claude-implementer instead of dispatching again.
+    - Exit 5 means the run changed files outside the task's Files line (the
+      report lists them). Before the gate, decide each one: a file the task
+      really needs (a test helper, a regenerated file) goes onto the Files line
+      in tasks.md; anything else is reverted with `git restore <path>` or, for
+      a new file, deleted. Reverting is enough when the rest still meets Done
+      when; otherwise dispatch the same task again saying which files are off
+      limits. Do not review a diff that still has out-of-scope files.
+    - A verify task whose fact says an assumption is disproved, or any run that
+      shows a design decision or the triage is wrong: stop the tasks that depend
+      on it. Amend design.md (re-triage: a LIGHT design may become FULL), then
+      fix the affected tasks and re-run plan-check before dispatching again.
     - A pending task with no Agent line: ask which agent it needs; do not guess.
     - A small fix outside any task: ask the user before using the marker.
 

@@ -13,3 +13,7 @@ pre-push:
   commands:
     gate:
       run: scripts/gate.sh
+    harness-tests:
+      # Tests for the harness scripts themselves (fake opencode, no model calls). Only present in the dev-harness repo,
+      # so a project that copies this file skips it.
+      run: if [ -f tests/harness/run.sh ]; then bash tests/harness/run.sh; fi
