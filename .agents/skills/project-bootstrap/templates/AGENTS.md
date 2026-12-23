@@ -59,7 +59,7 @@ List the skills the design step must read before recording decisions (see opensp
   - senior-qa only for `Risk: high` changes and tests that span components (a senior-dev task writes its own scenario tests)
   - adversarial-reviewer to attack spec drafts (author and reviewer must be different models)
     One round only: fix its BLOCKERs and do not re-review the fixes.
-- Also before the first dispatch, settle every open decision with the user (with the `grill-me` skill if it is installed)
+- Also before the first dispatch, settle every open decision with the user (with the `grill-me` skill)
   and write the answers into the artifacts. Do not dispatch while a question is open.
 - Leave the template's own senior-dev routing in openspec/config.yaml commented out. Claude is the router.
 - Commit before every dispatch. A refused dispatch on a dirty tree is correct behavior.
