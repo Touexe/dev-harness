@@ -137,8 +137,9 @@ harness keeps them proportional to risk:
 - **Tests:** a `senior-dev` task writes its scenario tests and the implementation together: one test per named scenario plus at
   most two listed edge cases, each able to fail (see "Test budget" in `docs/TESTING.md`). `senior-qa` is only for high risk or
   tests that span components. `Done when` also names 1 to 3 existing tests that must still pass.
-- **Review:** only after the gate is green. Low skips the per-task review, standard runs `adversarial-reviewer`, high adds
-  `spec-reviewer`. The reviewer labels findings BLOCKER or NOTE, and only blockers trigger a fix round.
+- **Review:** per story: `spec-reviewer` reads the whole change before archive. A single task is reviewed only if it
+  touches auth, permissions, a data migration, a public API contract or personal data (never on low risk): standard runs
+  `adversarial-reviewer`, high adds `spec-reviewer`. Spec drafts get one review round. Only blockers trigger a fix round.
 
 Not measured yet: whether this shortens real runs. `scripts/dispatch-stats.sh` shows dispatch counts, not durations.
 
