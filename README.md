@@ -175,6 +175,16 @@ harness keeps them proportional to risk:
 
 Not measured yet: whether this shortens real runs. `scripts/dispatch-stats.sh` shows dispatch counts, not durations.
 
+## Debugging a run (traces)
+
+Every OpenCode dispatch saves the worker's event stream (`opencode run --format json`) to `.git/harness-traces/<UTC time>-<task>-<agent>.jsonl`, and `oc.sh` prints a short summary instead of raw JSON. Read a run later with `scripts/oc-trace.sh`:
+
+- `scripts/oc-trace.sh list` lists recent runs: wall time, tool time, model wait, steps, tool calls, failures.
+- `scripts/oc-trace.sh <task-id>` lists every run of a task and shows the latest in detail; `scripts/oc-trace.sh <trace-file>` shows one run.
+- The detail shows wall time split into tool time and model wait, tool calls by type with failures, the shell commands in order with their duration and exit code, repeated test or build commands, files written, the longest silences between events, tokens, error events and the last message.
+
+Read it like this: a long silence before a tool call is a slow model or provider; a long shell command is a slow test or build; a repeated test command with a failure in between is a fix loop. `scripts/dispatch-stats.sh` also lists worker time per agent and the five slowest runs with their trace names. Set `OC_TRACE=0` to switch it off, `OC_TRACE_KEEP=<n>` to keep fewer than the newest 300. Built from a real OpenCode 2.6 sample; event types for tool errors, permission requests and subagents were not seen yet, so error events are shown as they come.
+
 ## Watching the savings
 
 `scripts/oc.sh` logs one line per dispatch inside `.git/` (set `OC_TASK=<tasks.md id>`; `oc-dispatch` does). Run
