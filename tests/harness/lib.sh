@@ -27,6 +27,7 @@ t() {
 #!/usr/bin/env bash
 # Fake opencode: records its arguments, touches $FAKE_WRITES, writes $FAKE_FACT (valid unless FAKE_BAD_FACT=1).
 printf '%s\n' "$*" > "$FAKE_ARGS"
+[ -n "${FAKE_EVENTS:-}" ] && cat "$FAKE_EVENTS"
 [ -n "${FAKE_SLEEP:-}" ] && sleep "$FAKE_SLEEP"
 for f in ${FAKE_WRITES:-}; do mkdir -p "$(dirname "$f")"; echo changed >> "$f"; done
 if [ -n "${FAKE_FACT:-}" ]; then
@@ -45,7 +46,7 @@ EOF
   export PATH
   # Keep the caller's real model settings out of the tests.
   unset OC_DEV_MODEL OC_QA_MODEL OC_REVIEW_MODEL OC_DEV_MODEL_LIGHT OC_QA_MODEL_LIGHT OC_REVIEW_MODEL_LIGHT \
-        OC_TASK OC_CHANGE OC_ALLOW_DIRTY FAKE_WRITES FAKE_FACT FAKE_EXIT FAKE_BAD_FACT 2>/dev/null || true
+        OC_TASK OC_CHANGE OC_ALLOW_DIRTY OC_TRACE OC_TRACE_DIR OC_TRACE_KEEP FAKE_EVENTS FAKE_WRITES FAKE_FACT FAKE_EXIT FAKE_BAD_FACT 2>/dev/null || true
   cat > openspec/changes/c1/specs/calc/spec.md <<'EOF'
 ## ADDED Requirements
 

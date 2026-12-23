@@ -16,6 +16,7 @@
 # A run that stalls is cut off after OC_TIMEOUT seconds (default 540, 0 = no limit). It exits
 # 124, its whole process tree is killed, it is logged like any other failed run, and its partial work stays in the tree. The default sits under the
 # 10 minute Bash limit of the oc-dispatch subagent, so the harness reports the stall instead of the caller killing it.
+# Every run's event stream is saved to .git/harness-traces/ (read it with scripts/oc-trace.sh); OC_TRACE=0 disables.
 # Check flags on your version: opencode run --help
 set -uo pipefail
 
@@ -71,7 +72,23 @@ fi
 ARGS=(run --agent "$AGENT")
 [ -n "$MODEL" ] && ARGS+=(-m "$MODEL")
 
-LOG=$(mktemp /tmp/oc-XXXXXX.log)
+# Trace: the run's JSON event stream (tool calls with start and end times, steps, tokens) is kept in
+# .git/harness-traces/<UTC time>-<task>-<agent>.jsonl so a slow or odd run can be read later with scripts/oc-trace.sh.
+# OC_TRACE=0 turns it off (plain output in /tmp, as before). The newest OC_TRACE_KEEP (default 300) are kept, this run included.
+TRACE=0
+if [ "${OC_TRACE:-1}" != 0 ] && [ -n "$GITDIR" ] && [ -x "$(dirname "$0")/oc-trace.sh" ]; then
+  TRACEDIR="${OC_TRACE_DIR:-$GITDIR/harness-traces}"
+  if mkdir -p "$TRACEDIR" 2>/dev/null; then
+    LOG="$TRACEDIR/$(date -u +%Y%m%dT%H%M%SZ)-${OC_TASK:--}-$AGENT.jsonl"
+    TRACE=1
+    ARGS+=(--format json)
+    KEEP="${OC_TRACE_KEEP:-300}"
+    case "$KEEP" in ''|*[!0-9]*) KEEP=300 ;; esac
+    # shellcheck disable=SC2012
+    ls -1t "$TRACEDIR"/*.jsonl 2>/dev/null | tail -n +"$KEEP" | xargs -d '\n' rm -f 2>/dev/null || true
+  fi
+fi
+[ "$TRACE" -eq 1 ] || LOG=$(mktemp /tmp/oc-XXXXXX.log)
 OC_START=$SECONDS
 OC_TIMEOUT="${OC_TIMEOUT:-540}"
 case "$OC_TIMEOUT" in ''|*[!0-9]*) OC_TIMEOUT=540 ;; esac
@@ -149,7 +166,9 @@ if [ -n "$GITDIR" ]; then
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "${OC_TASK:--}" "$AGENT" "${MODEL:-default}" \
     "$CODE" "$FIXSTATUS" "$FACTSTATUS" "$SCOPESTATUS" >> "$GITDIR/harness-dispatch.log" 2>/dev/null || true
   # how long the opencode run itself took (end time, task, agent, seconds), to tell a slow worker from a slow caller
-  printf '%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "${OC_TASK:--}" "$AGENT" "$OC_ELAPSED" >> "$GITDIR/harness-dispatch-times.log" 2>/dev/null || true
+  # the 5th column is the trace file name (empty when tracing is off)
+  printf '%s\t%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "${OC_TASK:--}" "$AGENT" "$OC_ELAPSED" \
+    "$([ "$TRACE" -eq 1 ] && basename "$LOG")" >> "$GITDIR/harness-dispatch-times.log" 2>/dev/null || true
 fi
 
 echo "exit=$CODE agent=$AGENT model=${MODEL:-default} tier=$TIER elapsed=${OC_ELAPSED}s log=$LOG"
@@ -168,8 +187,13 @@ if [ "$FIXSTATUS" -ne 0 ]; then
 fi
 echo "--- changed files (git status --short) ---"
 git status --short 2>/dev/null | head -n 30
-echo "--- log tail ---"
-tail -n 30 "$LOG"
+if [ "$TRACE" -eq 1 ]; then
+  echo "--- worker output and trace summary ---"
+  "$(dirname "$0")/oc-trace.sh" --tail "$LOG" 2>&1 || tail -n 30 "$LOG"
+else
+  echo "--- log tail ---"
+  tail -n 30 "$LOG"
+fi
 [ "$CODE" -eq 0 ] && [ "$FACTSTATUS" -ne 0 ] && exit 4
 [ "$CODE" -eq 0 ] && [ "$SCOPESTATUS" -eq 1 ] && exit 5
 exit $CODE

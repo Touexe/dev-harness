@@ -17,7 +17,7 @@ fi
 DIRECT="$(dirname "$LOG")/harness-direct-edits.log"
 [ -s "$LOG" ] || { echo "dispatch-stats: no dispatches logged yet ($LOG)"; [ -s "$DIRECT" ] && echo "direct edits: $(awk -F'\t' '$2 !~ /^archive/' "$DIRECT" | wc -l)   archives: $(awk -F'\t' '$2 ~ /^archive/' "$DIRECT" | wc -l)"; exit 0; }
 
-exec python3 -I - "$LOG" "$DIRECT" <<'PY'
+exec python3 -I - "$LOG" "$DIRECT" "$(dirname "$LOG")/harness-dispatch-times.log" <<'PY'
 import sys
 from collections import defaultdict
 
@@ -67,4 +67,27 @@ if leaks:
         print(f"  task {t} {a}: {n} runs")
 else:
     print("\nno agent needed 3+ runs on one task")
+
+# Worker time (seconds the opencode run itself took, from oc.sh's times log). Wall time between dispatches that is
+# not in here is the caller: Claude, the gate, commits and reviews waiting on each other.
+times = []
+try:
+    for line in open(sys.argv[3]):
+        p = line.rstrip("\n").split("\t")
+        if len(p) >= 4 and p[3].isdigit():
+            times.append((int(p[3]), p[1], p[2], p[4] if len(p) > 4 else ""))
+except FileNotFoundError:
+    pass
+if times:
+    per = defaultdict(lambda: [0, 0])
+    for sec, task, agent, trace in times:
+        per[agent][0] += 1
+        per[agent][1] += sec
+    total = sum(v[1] for v in per.values())
+    print(f"\nworker time: {total // 60}m{total % 60:02d}s over {len(times)} runs")
+    for agent, (n, sec) in sorted(per.items(), key=lambda kv: -kv[1][1]):
+        print(f"  {agent:22} {n:3} runs  {sec // 60}m{sec % 60:02d}s  avg {sec // n}s")
+    print("slowest runs (read one with: scripts/oc-trace.sh <trace file>):")
+    for sec, task, agent, trace in sorted(times, reverse=True)[:5]:
+        print(f"  {sec:5}s  task {task:5} {agent:22} {trace or '(not traced)'}")
 PY
