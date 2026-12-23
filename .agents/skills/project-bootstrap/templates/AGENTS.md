@@ -58,6 +58,9 @@ List the skills the design step must read before recording decisions (see opensp
   - senior-dev for implementation (TDD, red-green-refactor)
   - senior-qa only for `Risk: high` changes and tests that span components (a senior-dev task writes its own scenario tests)
   - adversarial-reviewer to attack spec drafts (author and reviewer must be different models)
+    One round only: fix its BLOCKERs and do not re-review the fixes.
+- Also before the first dispatch, settle every open decision with the user (with the `grill-me` skill if it is installed)
+  and write the answers into the artifacts. Do not dispatch while a question is open.
 - Leave the template's own senior-dev routing in openspec/config.yaml commented out. Claude is the router.
 - Commit before every dispatch. A refused dispatch on a dirty tree is correct behavior.
 - Every task prompt to OpenCode must include: the change folder path, the Gherkin scenarios to satisfy,
@@ -71,10 +74,11 @@ List the skills the design step must read before recording decisions (see opensp
   design is amended.
 - Every proposal states `Risk: low | standard | high` (auth, money, personal data, secrets, data migration, public contracts,
   crossing services or hard to undo = high; unsure = standard).
-- After each dispatch: run `test-runner`. Review only when the gate is green, and by that Risk line: low skips the per-task
-  review; standard dispatches `adversarial-reviewer` on the diff (a different model than the author); high also calls
-  `spec-reviewer` (Sonnet) on the diff. Act only on findings marked BLOCKER; NOTEs go in the fact file as clues and never start
-  a fix round. `spec-reviewer` still runs at change level before archive. Do not mark tasks done on a FAIL or an open BLOCKER.
+- After each dispatch: run `test-runner`. Review is per story, not per task: `spec-reviewer` reads the whole change before
+  archive. Review a single task (only when the gate is green, and never for `Risk: low`) only if it touches auth, permissions, a data migration, a public API contract or personal data:
+  standard gets `adversarial-reviewer`, high gets `adversarial-reviewer` and `spec-reviewer`.
+  Act only on findings marked BLOCKER; NOTEs go in the fact file as clues and never start a fix round. Do not mark tasks
+  done on a FAIL or an open BLOCKER, and do not archive with one.
 - After two failed fix rounds on one task, take it over on Sonnet (or Opus if it is architectural).
 - Run `security-reviewer` once before archive.
 - Archive, epic-sync and epic-status run through the `closeout-clerk` subagent (Haiku), never in the main session. If it stops on an error, handle that error yourself; do not rerun the whole step in the main session.

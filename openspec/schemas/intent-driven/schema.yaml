@@ -25,9 +25,10 @@ artifacts:
       - **Impact**: Affected code, APIs, dependencies, or systems.
 
       - **Risk**: one line `Risk: low | standard | high` and one sentence why.
-      It decides how much checking the change gets: low skips the per-task
-      review, standard gets a cheap-model review of each task diff, high also
-      gets a Sonnet review of each diff and senior-qa boundary tests. High means
+      It decides how much checking the change gets: review is per story
+      (spec-reviewer over the whole change), and a task gets its own review only
+      if it touches auth, permissions, a data migration, a public API contract or personal data
+      (never on low); high also gets senior-qa boundary tests. High means
       auth, money, personal data, secrets, data migration, a public contract
       change, crossing services, or hard to undo. When unsure, standard.
       Risk: high always makes the design TIER: FULL (see the design step).
@@ -504,6 +505,7 @@ apply:
 
     Do not acknowledge facts task by task. Before archive run scripts/facts.sh pending
     once, decide the few items that need action, then close the rest with one
-    scripts/facts.sh ack-all <change-dir> "<decision>" call. Also run security-reviewer once. Then hand the
+    scripts/facts.sh ack-all <change-dir> "<decision>" call. Also run spec-reviewer on the whole change
+    and security-reviewer once, fixing any BLOCKER first. Then hand the
     archive to the closeout-clerk subagent; do not archive in this session.
     Pause if you hit blockers or need clarification.
