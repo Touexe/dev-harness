@@ -5,9 +5,11 @@
 #
 # ERROR (fix before apply): a task line is missing a required field; Depends on names a task that does not exist;
 #   a Spec scenario name is not found in the change's specs; a Done when command cannot run (program not found,
-#   or a `pnpm|npm|yarn ... <script>` whose package has no such script).
+#   or a `pnpm|npm|yarn ... <script>` whose package has no such script); design.md has a malformed TIER line;
+#   a design.md assumption with dependents has no `Verify A<n>:` task.
 # WARN (look at it): wording that hands a decision to the implementer; no Done when tests; Files names that do not
-#   exist and are not under a directory that exists.
+#   exist and are not under a directory that exists; Files with no backticked paths; no TIER line; Agent: claude in a
+#   LIGHT change; a task that depends on an assumption but not on its verify task.
 # It never runs a task's tests (they are meant to fail before the work). It only checks the commands could run.
 set -uo pipefail
 
@@ -112,10 +114,11 @@ for tid, t in tasks.items():
         if spec_text and name.lower() not in spec_text.lower():
             E(t, f'Spec scenario "{name}" not found in {change}/specs')
     dw = f.get("Done when", "")
-    if "--strict" in dw and shutil.which("openspec") and not strict_done:
+    openspec_bin = shutil.which("openspec")  # full path: on Windows the npm shim is openspec.cmd, which a bare name cannot launch
+    if "--strict" in dw and openspec_bin and not strict_done:
         strict_done.append(1)
         import subprocess
-        r = subprocess.run(["openspec", "validate", change.name, "--type", "change", "--strict"], capture_output=True, text=True)
+        r = subprocess.run([openspec_bin, "validate", change.name, "--type", "change", "--strict"], capture_output=True, text=True)
         if r.returncode != 0:
             E(t, f"Done when uses --strict but `openspec validate {change.name} --strict` already fails now: " + (r.stdout + r.stderr).strip().splitlines()[-1][:160] if (r.stdout + r.stderr).strip() else "fails")
     for cmd in re.findall(r"`([^`]+)`", dw):
@@ -123,7 +126,9 @@ for tid, t in tasks.items():
             check_command(t, cmd.strip())
     if "Done when" in f and not re.search(r"`[^`]+`", dw) and f.get("Agent", "").lower() != "claude":
         W(t, "Done when names no command in backticks, so the implementer has no pass-or-fail check")
-    for p in re.findall(r"[\w./@-]+\.[A-Za-z0-9]{1,6}\b", f.get("Files", "")):
+    for p in re.findall(r"[\w./@*?-]+\.[A-Za-z0-9]{1,6}\b", f.get("Files", "")):
+        if any(c in p for c in "*?"):
+            continue
         top = Path(p).parts[0] if Path(p).parts else ""
         if top and not Path(p).is_absolute() and not Path(top).exists():
             W(t, f"Files: `{p}`: top-level `{top}` does not exist (typo, or a new package that an earlier task creates?)")
@@ -132,8 +137,42 @@ for tid, t in tasks.items():
         if m:
             W(t, f"`{m.group(0)}` in {field}: this may leave a decision or invented content to the implementer")
 
+    files_line = f.get("Files", "")
+    if "Files" in f and not re.search(r"`[^`]+`", files_line) and not re.match(r"^\s*none\b", files_line, re.I):
+        W(t, "Files has no paths in backticks: scope-check guesses from the text, and may flag the worker's own files")
+
 if not tasks:
     errors.append("ERROR: no tasks found (expected lines like `- [ ] 1.1 Title`)")
+
+# Design tier and assumptions (see the intent-driven design instruction).
+design = change / "design.md"
+if design.exists():
+    dtext = design.read_text()
+    tiers = re.findall(r"^TIER:\s*(\S+)\s*$", dtext, re.M)
+    if not tiers:
+        warns.append("warn  design.md: no `TIER: LIGHT|FULL` line; treated as FULL (default worker model, full design)")
+    elif tiers[0] not in ("LIGHT", "FULL") or len(set(tiers)) > 1:
+        errors.append(f"ERROR design.md: TIER line must be exactly `TIER: LIGHT` or `TIER: FULL`, found {sorted(set(tiers))}")
+    elif tiers[0] == "LIGHT":
+        for tid, t in tasks.items():
+            if t["fields"].get("Agent", "").strip().lower() == "claude":
+                W(t, "Agent: claude in a TIER: LIGHT change: a new contract or type means T4 applies; re-triage to FULL?")
+    sec = re.search(r"^## Assumptions\s*$(.*?)(?=^## |\Z)", dtext, re.M | re.S)
+    if sec:
+        body = re.sub(r"<!--.*?-->", "", sec.group(1), flags=re.S)
+        for m in re.finditer(r"^\s*[-*]?\s*\**(A\d+)\b.*$", body, re.M):
+            aid, line = m.group(1), m.group(0)
+            dep = re.search(r"Depends?\s*(?:on)?\s*:\s*(.*)$", line, re.I)
+            if dep and re.match(r"^\s*none\b", dep.group(1), re.I):
+                continue
+            verify = [t for t in tasks.values() if re.search(rf"\bVerify\s+{aid}\b", t["title"])]
+            if not verify:
+                errors.append(f"ERROR design.md: assumption {aid} has dependents but no `Verify {aid}:` task")
+                continue
+            vid = verify[0]["id"]
+            for tid in re.findall(r"\bT?(\d+(?:\.\d+)+)\b", dep.group(1) if dep else ""):
+                if tid in tasks and vid not in tasks[tid]["fields"].get("Depends on", ""):
+                    W(tasks[tid], f"depends on assumption {aid} but not on its verify task {vid}")
 
 for line in errors + warns:
     print(line)
